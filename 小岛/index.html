@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6eacc7">
+<title>我的小岛</title>
+<meta name="description" content="欢迎来到我的小岛，一座坐落在蓝色海洋中的 3D 小岛。">
+<style>
+* { box-sizing: border-box; }
+html, body, main { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: #6eacc7; color: #774553; }
+main { position: relative; isolation: isolate; background: linear-gradient(155deg, #93c6d8, #5797b9); }
+main.static-preview { background: url('./island-preview.jpg') center / cover no-repeat; }
+canvas { display: block; width: 100%; height: 100%; }
+canvas:focus { outline: none; }
+canvas[hidden] { display: none; }
+#cover { position: absolute; inset: 0; transition: opacity .75s ease, visibility .75s; pointer-events: none; background: linear-gradient(to bottom, #fff4ea40 5%, transparent 33%, transparent 54%, #fff6ef 73%); }
+#cover button { pointer-events: auto; border: 1px solid #d8a3b0; border-radius: 99px; background: #fff8f4; color: #774553; padding: .65em 1.2em; font: 500 1rem system-ui, sans-serif; cursor: pointer; }
+#cover button:focus-visible { outline: 2px solid #a95872; outline-offset: 4px; }
+kbd { margin-left: .55em; font: inherit; color: #855665; }
+#cover.finished { opacity: 0; visibility: hidden; }
+.intro { position: absolute; inset: auto 0 max(7vh, env(safe-area-inset-bottom)) 0; text-align: center; padding: 0 20px; font-family: "Songti SC", "Noto Serif CJK SC", "SimSun", serif; }
+h1 { font-size: clamp(2rem, 4.3vw, 4.25rem); font-weight: 600; margin: 0 0 .35em; letter-spacing: .075em; }
+p { font-size: clamp(1rem, 1.8vw, 1.65rem); letter-spacing: .11em; margin: 0; }
+.loading { width: min(90%, 620px); margin: clamp(19px, 5vh, 50px) auto 0; display:flex; align-items:center; gap: 16px; font: 500 .95rem system-ui, sans-serif; }
+progress { flex: 1; height: 9px; appearance: none; accent-color: #d8879b; border: 0; background: #f2dce2; border-radius: 99px; overflow: hidden; }
+progress::-webkit-progress-bar { background: #f2dce2; }
+progress::-webkit-progress-value { background: #d8879b; border-radius: 99px; }
+progress::-moz-progress-bar { background: #d8879b; border-radius: 99px; }
+.loading[hidden] { display: none; }
+#enter { margin-top: clamp(19px, 5vh, 50px); }
+output { min-width: 4ch; text-align: right; }
+@media (prefers-reduced-motion: reduce) { #cover { transition: none; } }
+#voyage { position: absolute; z-index: 2; inset: max(16px, env(safe-area-inset-top)) 12px auto; width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 12px 20px; text-align: center; color: #593c49; background: #fff9f4ed; border-radius: 18px; box-shadow: 0 4px 24px #7946591c; font-family: system-ui, sans-serif; }
+#voyage-title { margin: 0 0 4px; font-size: 1.05rem; }
+#voyage-hint { font-size: .9rem; letter-spacing: 0; }
+#retry-voyage { margin-top: 10px; border: 1px solid #c78b9e; border-radius: 30px; padding: 7px 16px; background: #fff4f5; color: #593c49; font: inherit; cursor: pointer; }
+#steering { display: none; position: absolute; z-index: 2; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); grid-template: repeat(2, 44px) / repeat(3, 44px); gap: 4px; }
+#steering button { touch-action: none; background: #fff8f3ed; color: #593c49; border: 1px solid #b77c91; border-radius: 12px; font: 1.2rem system-ui, sans-serif; }
+#steering button:first-child { grid-column: 2; }
+#steering button:nth-child(2) { grid-column: 1; }
+@media (pointer: coarse) { #steering:not([hidden]) { display: grid; } }
+#sea-sky { position: absolute; inset: 0; overflow: hidden; z-index: -1; background: radial-gradient(ellipse at 19% 14%, #fffce2 0%, #fff6d86b 4%, transparent 22%), linear-gradient(#6bb5e4, #a7d8f1 46%, #f6e5eb 83%); }
+.cloud { position: absolute; width: 31vw; height: 11vw; min-width: 160px; min-height: 56px; background: radial-gradient(ellipse at 26% 64%, #fff 0 12%, transparent 25%), radial-gradient(ellipse at 40% 43%, #fff 0 21%, transparent 35%), radial-gradient(ellipse at 59% 56%, #fff 0 17%, transparent 33%), radial-gradient(ellipse at 71% 66%, #fdfdff 0 11%, transparent 23%); filter: blur(3px); opacity: .86; animation: drift 18s linear infinite alternate; }
+.cloud:nth-child(1) { left: 14%; top: 12%; }
+.cloud:nth-child(2) { left: 63%; top: 21%; scale: .78; opacity: .72; animation-delay: -6s; }
+.cloud:nth-child(3) { left: -11%; top: 31%; scale: .63; opacity: .64; animation-delay: -11s; }
+@keyframes drift { to { translate: 7vw 0; } }
+#cut { position: absolute; inset: 0; background: #291d2b; opacity: 0; pointer-events: none; }
+#countdown { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; background: #53304338; color: #fffaf5; text-shadow: 0 4px 26px #58303d8c; font: 700 clamp(5rem, 21vw, 12rem)/1 system-ui, sans-serif; }
+#countdown[hidden] { display: none; }
+#skip-opening { position: absolute; z-index: 3; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); min-height: 44px; padding: 0 1.15rem; border: 1px solid #5b839854; border-radius: 999px; background: #f8fcfff2; color: #244858; font: 600 .95rem system-ui, sans-serif; cursor: pointer; }
+#skip-opening:hover { background: #fff; }
+#skip-opening:focus-visible { outline: 2px solid #245b76; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
+#credits { position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); max-width: min(270px, 55vw); padding: .35rem .6rem; border-radius: 10px; background: #fff9f3ee; color: #654550; font: .8rem/1.45 system-ui, sans-serif; }
+#credits summary { cursor: pointer; }
+#credits p { margin-top: .35rem; font: inherit; letter-spacing: normal; }
+#credits a { color: #764354; }
+#lighting { position: absolute; z-index: 3; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); padding: 4px; border: 1px solid #ffffffad; border-radius: 99px; background: #f6fbf1ed; color: #254351; box-shadow: 0 3px 16px #10253b35; font: 500 .9rem system-ui, sans-serif; }
+#lighting button { min-height: 40px; padding: 0 .8em; border: 0; border-radius: 99px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+#lighting button[aria-pressed="true"] { color: #fff9ed; background: #355267; }
+#lighting button:focus-visible { outline: 2px solid #355267; outline-offset: 2px; }
+@media (max-width: 900px) { #lighting { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); } #steering { bottom: max(67px, calc(env(safe-area-inset-bottom) + 55px)); } }
+#sleep-signs { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.sleep-sign { position: absolute; transform: translate(-5%, -92%); white-space: nowrap; color: #e5f1ff; filter: drop-shadow(0 1px 2px #173049); font: italic 750 clamp(.65rem, 1.15vw, 1rem)/1 system-ui, sans-serif; }
+.sleep-sign span { display: inline-block; margin-right: .12em; animation: sleepy 2.9s ease-in-out infinite; animation-delay: calc(var(--offset, 0s) + var(--letter, 0s)); }
+.sleep-sign span:nth-child(2) { --letter: .22s; font-size: 1.22em; }
+.sleep-sign span:nth-child(3) { --letter: .44s; font-size: 1.45em; }
+@keyframes sleepy { 0%,100% { opacity: 0; transform: translate(-.12em,.35em); } 29%,63% { opacity: .95; } 100% { transform: translate(.4em,-.65em); } }
+@media (prefers-reduced-motion: reduce) { .sleep-sign span { animation: none; opacity: .85; } }
+#audio-controls { position: absolute; z-index: 3; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); display: flex; gap: 4px; padding: 4px; border: 1px solid #ffffffad; border-radius: 99px; background: #f6fbf1ed; color: #254351; box-shadow: 0 3px 16px #10253b35; font: 500 .9rem system-ui, sans-serif; }
+#audio-controls button { padding: 0 .7em; min-height: 40px; border: 0; border-radius: 99px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+#audio-controls button[aria-pressed="true"] { background: #e1ecea; }
+#audio-controls button:focus-visible { outline: 2px solid #355267; outline-offset: 2px; }
+#audio-controls span { margin-left: .25em; font-size: .83em; font-weight: 700; }
+@media (max-width: 740px) { #audio-controls { top: auto; bottom: max(42px, calc(env(safe-area-inset-bottom) + 34px)); left: max(10px, env(safe-area-inset-left)); } }
+#park-panel { position:absolute; z-index:3; bottom:max(16px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 30px); padding:9px 13px; border:1px solid #ffffffae; border-radius:16px; background:#fff8ebee; color:#3d4b37; text-align:center; font:500 .9rem system-ui,sans-serif; box-shadow:0 4px 24px #22384c22; }
+#park-panel p { font:inherit; letter-spacing:normal; margin:0 0 6px; }
+#park-panel button { min-height:40px; border:0; border-radius:30px; padding:.4rem .9rem; background:#526447; color:#fffaf0; font:inherit; cursor:pointer; }
+#park-panel button+button { margin-left:5px; }
+#park-panel button:focus-visible { outline:2px solid #435635; outline-offset:2px; }
+#sea-sky[data-light="1"] { background:radial-gradient(ellipse at 12% 37%,#fff0ba,transparent 24%),linear-gradient(#7094bf,#e7a28a 59%,#ffdb9d 82%); }
+#sea-sky[data-light="2"] { background:radial-gradient(ellipse at 77% 18%,#bacce7,transparent 12%),linear-gradient(#142443,#304c77 74%,#516d91); }
+#sea-sky[data-light="2"] .cloud { opacity:.19; }
+#landmarks { position:absolute; inset:0; z-index:2; pointer-events:none; }
+#landmarks button, #tour-exit { border:1px solid #fffaf1; border-radius:99px; padding:.55em .9em; color:#284a43; background:#fffaf0ee; box-shadow:0 2px 12px #243c4038; font:600 .86rem system-ui,sans-serif; pointer-events:auto; cursor:pointer; }
+#landmarks button { position:absolute; transform:translate(-50%,-50%); }
+#landmarks button:hover, #tour-exit:hover { background:#fff; }
+#tour-exit { position:absolute; z-index:4; bottom:18px; left:50%; transform:translateX(-50%); }
+#landmark-card { position:absolute; z-index:3; right:20px; bottom:68px; width:min(322px, calc(100% - 40px)); box-sizing:border-box; padding:19px 21px; border:1px solid #fff; border-radius:16px; color:#284a43; background:#fff8eaf2; box-shadow:0 8px 38px #243c4040; font:500 .96rem/1.6 system-ui,sans-serif; }
+#landmark-card h2 { margin:0 0 .3em; font-size:1.4rem; }
+#landmark-card p { margin:0; font:inherit; letter-spacing:normal; }
+</style>
+<script src="./audio.js?v=2" defer></script>
+<script src="./voyage.js?audio=1" defer></script>
+<script src="./reef.js?audio=1" defer></script>
+<script src="./park.js?v=3" defer></script>
+<script src="./island-tour.js?v=1" defer></script>
+<script src="./island.js?tour=1" defer></script>
+</head>
+<body>
+<main aria-label="我的小岛">
+  <div id="sea-sky" aria-hidden="true" hidden><i class="cloud"></i><i class="cloud"></i><i class="cloud"></i></div>
+  <canvas id="island" role="img" aria-label="从高处俯瞰蓝色海洋中的草地小岛和木码头，岸边浅水透出沙纹，海豚偶尔跃过浪花。" hidden></canvas>
+  <div id="cover">
+    <div class="intro">
+      <h1 lang="en">Welcome to My Island!</h1>
+      <div class="loading">
+        <progress id="progress" aria-label="小岛加载进度" max="100" value="0"></progress>
+        <output id="percentage" aria-hidden="true">0%</output>
+      </div>
+      <button id="enter" type="button" hidden>进入小岛 <kbd>Enter</kbd></button>
+    </div>
+  </div>
+  <section id="voyage" aria-label="登岛小游戏" hidden>
+    <div role="status">
+      <h2 id="voyage-title"></h2>
+      <p id="voyage-hint"></p>
+    </div>
+    <button type="button" id="retry-voyage" hidden>再试一次</button>
+  </section>
+  <div id="steering" aria-label="游艇方向控制" hidden>
+    <button type="button" aria-label="向上" data-direction="ArrowUp">↑</button>
+    <button type="button" aria-label="向左" data-direction="ArrowLeft">←</button>
+    <button type="button" aria-label="向下" data-direction="ArrowDown">↓</button>
+    <button type="button" aria-label="向右" data-direction="ArrowRight">→</button>
+  </div>
+  <div id="cut" aria-hidden="true"></div>
+  <button id="skip-opening" type="button" aria-label="跳过入场动画" hidden>跳过</button>
+  <div id="sleep-signs" aria-hidden="true" hidden></div>
+  <div id="audio-controls" role="group" aria-label="声音设置">
+    <button type="button" data-audio="music" aria-label="音乐" aria-pressed="true">音乐 <span aria-hidden="true">开</span></button>
+    <button type="button" data-audio="effects" aria-label="音效" aria-pressed="true">音效 <span aria-hidden="true">开</span></button>
+  </div>
+  <div id="lighting" role="group" aria-label="小岛光照" hidden>
+    <button type="button" data-light="0" aria-pressed="true">白天</button>
+    <button type="button" data-light="1" aria-pressed="false">夕阳</button>
+    <button type="button" data-light="2" aria-pressed="false">夜晚</button>
+  </div>
+  <section id="park-panel" aria-label="小岛游乐区" hidden>
+    <p id="park-status" role="status">沿小路前往摩天轮或过山车</p>
+    <button id="park-action" type="button">步行游览</button>
+    <button id="park-back" type="button" hidden>返回俯瞰</button>
+  </section>
+  <nav id="landmarks" aria-label="岛上建筑" hidden>
+    <button type="button">图书馆</button>
+    <button type="button">岭南教学楼</button>
+  </nav>
+  <section id="landmark-card" aria-labelledby="landmark-title" hidden>
+    <h2 id="landmark-title"></h2><p id="landmark-text"></p>
+  </section>
+  <button type="button" id="tour-exit" hidden>返回小岛</button>
+  <div id="countdown" role="status" aria-label="开始倒计时" hidden></div>
+  <details id="credits">
+    <summary>模型署名</summary>
+    <p><a href="https://sketchfab.com/3d-models/shark-boi-dc70dab09c104e8ba2adaf089c6c1db2">Shark boi</a> 由 <a href="https://sketchfab.com/epilogueronin">epilogueronin</a> 创作，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。本网页移除了泳圈和底座，并调整了姿态、尺寸和材质渲染。</p>
+  </details>
+</main>
+</body>
+</html>
