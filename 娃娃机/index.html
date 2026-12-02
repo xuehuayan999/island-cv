@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#8fdcff" />
+  <title>浪花抓抓 · WAVE CATCH</title>
+  <meta name="description" content="浪花抓抓 WAVE CATCH：夏日海边主题 3D 抓娃娃小游戏，摇杆下爪、连点保抓力，把软乎乎的公仔带回家。" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff4d8'/%3E%3Ccircle cx='32' cy='30' r='14' fill='%23ffd05b'/%3E%3Cpath d='M12 44c7-6 14-6 20 0 7-6 14-6 20 0' fill='none' stroke='%2359c6d8' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="./vendor/qrcode.js"></script>
+  <script src="./config.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="浪花抓抓 3D 游戏画面"></canvas>
+
+    <div class="ui-layer" id="uiLayer">
+      <div class="atmos atmos-haze"></div>
+      <div class="atmos atmos-vignette"></div>
+      <div class="atmos atmos-grain"></div>
+
+      <header class="hud hud-top">
+        <div class="brand">
+          <div class="brand-badge" aria-hidden="true">
+            <svg viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="13" fill="#ffd262"/>
+              <g stroke="#ff9f5a" stroke-width="4" stroke-linecap="round">
+                <path d="M32 7v7M32 50v7M7 32h7M50 32h7M14 14l5 5M45 45l5 5M50 14l-5 5M19 45l-5 5"/>
+              </g>
+              <path d="M15 47c6-5 12-5 18 0 6-5 12-5 18 0" fill="none" stroke="#5cc9e8" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="brand-copy">
+            <strong>浪花抓抓</strong>
+            <span>WAVE CATCH</span>
+          </div>
+        </div>
+
+        <div class="coin-bar" aria-label="剩余游戏币">
+          <span class="coin-icon" aria-hidden="true"><span>★</span></span>
+          <span class="coin-count" id="coinCount">05</span>
+          <span class="coin-label">游戏币</span>
+        </div>
+
+        <div class="top-actions">
+          <div class="live-pill"><i></i><span id="liveCount">1,286 人正在抓</span></div>
+          <button class="hud-pill collection-btn" id="collectionBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.2" cy="7.1" r="3.1" fill="#ffb6a8"/><circle cx="17.8" cy="7.1" r="3.1" fill="#ffb6a8"/><circle cx="12" cy="13.1" r="6.8" fill="#ffc4b9"/><circle cx="9.3" cy="12.4" r=".95" fill="#704f4e"/><circle cx="14.7" cy="12.4" r=".95" fill="#704f4e"/><path d="M10.8 15.2c.7.8 1.7.8 2.4 0" fill="none" stroke="#704f4e" stroke-width="1.1" stroke-linecap="round"/><circle cx="7.7" cy="15.1" r="1.1" fill="#ff9b95" opacity=".7"/><circle cx="16.3" cy="15.1" r="1.1" fill="#ff9b95" opacity=".7"/></svg>
+            <span>我的娃娃</span><b id="collectionCount">0</b>
+          </button>
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="关闭声音" aria-pressed="true">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h3L13 5v14l-5-4.5H5Z" fill="currentColor"/><path d="M16 8.5c1.7 1.8 1.7 5.2 0 7M18.5 6c3 3.2 3 8.8 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5h3L13 5v14l-5-4.5H5Z" fill="currentColor"/><path d="m16 9 5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button class="icon-btn" id="helpBtn" type="button" aria-label="玩法说明">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 15 0 7.5 7.5 0 0 0-15 0Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.7 9.2c.2-1.3 1.2-2.1 2.4-2.1 1.5 0 2.6.9 2.6 2.2 0 1.8-2.5 1.9-2.5 3.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12.1" cy="16.4" r="1.1" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="status-bubble" id="statusBubble" role="status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="statusText">拖动摇杆，瞄准喜欢的娃娃</span>
+      </div>
+
+      <div class="grip-hud" id="gripHud" aria-hidden="true">
+        <div class="grip-top"><span>抓力 GRIP</span><b id="gripPct">72%</b></div>
+        <div class="grip-track"><i id="gripFill"></i></div>
+        <div class="grip-hint" id="gripHint">疯狂按 <kbd>空格</kbd> 或连点「抓」！</div>
+      </div>
+
+      <div class="aim-note" id="aimNote" aria-hidden="true">
+        <span>◀</span><span>拖动摇杆移动爪子</span><span>▶</span>
+      </div>
+
+      <div class="side-note" aria-hidden="true">
+        <span class="side-note-line"></span>
+        <span>SUMMER<br/>PRIZE</span>
+        <span class="side-note-line"></span>
+      </div>
+
+      <footer class="controls">
+        <div class="control-unit joystick-unit">
+          <div class="control-label">移动 · MOVE</div>
+          <div class="joystick" id="joystick" role="group" aria-label="移动摇杆，拖动控制爪子方向">
+            <div class="joy-cloud" aria-hidden="true"></div>
+            <div class="joy-outer">
+              <span class="joy-arrow joy-up">▴</span>
+              <span class="joy-arrow joy-right">▸</span>
+              <span class="joy-arrow joy-down">▾</span>
+              <span class="joy-arrow joy-left">◂</span>
+              <div class="joy-knob" id="joyKnob">
+                <span class="joy-knob-shine"></span>
+                <span class="joy-knob-star">★</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="control-center">
+          <div class="tip-card">
+            <span class="tip-icon">☀</span>
+            <div><b>对准娃娃的正上方</b><small>按下「抓」，松爪时就会带走它</small></div>
+          </div>
+        </div>
+
+        <div class="control-unit grab-unit">
+          <div class="control-label">下爪 · GRAB</div>
+          <button class="grab-btn" id="grabBtn" type="button" aria-label="下爪抓取">
+            <span class="grab-ring"></span>
+            <span class="grab-face">
+              <span class="grab-star">★</span>
+              <b>抓</b>
+              <small>GRAB</small>
+            </span>
+          </button>
+          <div class="attempts" id="attemptsLabel">剩余 <b>5</b> 次</div>
+        </div>
+      </footer>
+
+      <div class="rotate-hint" id="rotateHint">
+        <span>↻</span> 横过来玩，视野更开阔
+      </div>
+
+      <div class="toast-layer" id="toastLayer" aria-live="polite"></div>
+      <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
+    </div>
+
+    <div class="loading-screen" id="loadingScreen">
+      <div class="loader-sun">
+        <span class="loader-core"></span>
+        <span class="loader-ray r1"></span><span class="loader-ray r2"></span><span class="loader-ray r3"></span><span class="loader-ray r4"></span>
+        <span class="loader-cloud c1"></span><span class="loader-cloud c2"></span>
+      </div>
+      <div class="loader-title">正在把娃娃搬进机器</div>
+      <div class="loader-sub">SUNSHINE &amp; SOFT FRIENDS<span class="dots"><i>.</i><i>.</i><i>.</i></span></div>
+    </div>
+
+    <div class="intro-screen" id="introScreen" aria-hidden="true">
+      <div class="intro-sun" aria-hidden="true"></div>
+      <div class="intro-card">
+        <div class="intro-eyebrow"><span></span> SUMMER LIMITED · 夏日限定 <span></span></div>
+        <div class="intro-mascots" aria-hidden="true">
+          <div class="mascot mascot-dragon"><span class="eye l"></span><span class="eye r"></span><span class="cheek l"></span><span class="cheek r"></span><span class="horn l"></span><span class="horn r"></span></div>
+          <div class="mascot mascot-kitty"><span class="ear l"></span><span class="ear r"></span><span class="bow"></span><span class="eye l"></span><span class="eye r"></span><span class="nose"></span></div>
+          <div class="mascot mascot-star"><span class="eye l"></span><span class="eye r"></span><span class="smile"></span></div>
+        </div>
+        <h1>浪花抓抓</h1>
+        <div class="intro-en">WAVE CATCH</div>
+        <p class="intro-desc">阳光、海浪，还有一柜子软乎乎的<br/>热门 IP 公仔，等你带回家。</p>
+        <div class="ip-chips" aria-label="公仔系列">
+          <span>奶龙</span><span>奶娃</span><span>小玉</span><span>三丽鸥家族</span><span>比奇堡居民</span><span>小酷 · 隐藏款</span>
+        </div>
+        <button class="primary-btn" id="startBtn" type="button">
+          <span>开始抓娃娃</span>
+          <small>1 币 / 次 · 抓到就归你</small>
+        </button>
+        <div class="intro-foot"><span>✦</span> 夏日限定 · 抓到的娃娃都归你 <span>✦</span></div>
+      </div>
+      <div class="intro-wave wave-a" aria-hidden="true"></div>
+      <div class="intro-wave wave-b" aria-hidden="true"></div>
+    </div>
+
+    <div class="modal-layer" id="winModal" aria-hidden="true">
+      <div class="modal-backdrop"></div>
+      <div class="win-card" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+        <div class="win-burst" aria-hidden="true"></div>
+        <div class="win-confetti" id="winConfetti" aria-hidden="true"></div>
+        <div class="win-eyebrow">YOU GOT IT !</div>
+        <div class="win-avatar" id="winAvatar"><span>🐻</span></div>
+        <h2 id="winTitle">抓到了！</h2>
+        <div class="win-name" id="winName">奶龙</div>
+        <div class="win-series" id="winSeries">奶龙系列</div>
+        <div class="win-stamp">已收入<br/>娃娃袋</div>
+        <p class="win-copy">软乎乎的新朋友，今天开始陪你过夏天。</p>
+        <button class="primary-btn win-continue" id="winContinue" type="button">继续抓娃娃 <span>→</span></button>
+        <button class="text-btn" id="winCollection" type="button">先看看我的娃娃袋</button>
+      </div>
+    </div>
+
+    <div class="modal-layer" id="emptyModal" aria-hidden="true">
+      <div class="modal-backdrop"></div>
+      <div class="small-card" role="dialog" aria-modal="true" aria-labelledby="emptyTitle">
+        <div class="empty-sun">☀</div>
+        <h2 id="emptyTitle">游戏币用光啦</h2>
+        <p>别担心，海边小铺今天做活动，<br/>可以免费补充 5 枚游戏币。</p>
+        <button class="primary-btn" id="refillBtn" type="button">补充 5 枚游戏币 <span>✦</span></button>
+        <button class="text-btn" id="emptyClose" type="button">先逛一逛娃娃袋</button>
+      </div>
+    </div>
+
+    <div class="modal-layer" id="collectionModal" aria-hidden="true">
+      <div class="modal-backdrop"></div>
+      <div class="collection-card" role="dialog" aria-modal="true" aria-labelledby="collectionTitle">
+        <button class="close-btn" id="collectionClose" type="button" aria-label="关闭娃娃袋">×</button>
+        <div class="collection-head">
+          <div>
+            <div class="win-eyebrow">MY SOFT FRIENDS</div>
+            <h2 id="collectionTitle">我的娃娃袋</h2>
+            <p>抓到的娃娃都会收藏在这里。</p>
+          </div>
+          <div class="collection-total"><b id="collectionTotal">0</b><span>只娃娃</span></div>
+        </div>
+        <div class="collection-grid" id="collectionGrid"></div>
+        <div class="collection-empty" id="collectionEmpty">
+          <div class="empty-plush" aria-hidden="true"><span class="ear l"></span><span class="ear r"></span><span class="eye l"></span><span class="eye r"></span><span class="cheek l"></span><span class="cheek r"></span></div>
+          <b>娃娃袋还是空的</b>
+          <p>去摇动摇杆，抓一只软乎乎的朋友回来吧。</p>
+        </div>
+        <div class="collection-progress">
+          <div class="collection-progress-head"><span>图鉴进度 · SUMMER COLLECTION</span><b id="collectionProgressText">0 / 10</b></div>
+          <div class="collection-progress-track"><i id="collectionProgressBar" style="width:0%"></i></div>
+        </div>
+        <button class="primary-btn collection-continue" id="collectionContinue" type="button"><span>继续抓娃娃</span><small>把下一只也带回家</small></button>
+      </div>
+    </div>
+
+    <div class="modal-layer" id="helpModal" aria-hidden="true">
+      <div class="modal-backdrop"></div>
+      <div class="small-card help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+        <button class="close-btn" id="helpClose" type="button" aria-label="关闭玩法说明">×</button>
+        <div class="win-eyebrow">HOW TO PLAY</div>
+        <h2 id="helpTitle">四步抓住它</h2>
+        <ol class="help-steps">
+          <li><span class="step-num">1</span><div><b>拖动摇杆</b><small>让金属爪来到喜欢的娃娃正上方。</small></div></li>
+          <li><span class="step-num">2</span><div><b>按下「抓」</b><small>爪子会下降、合拢，把娃娃夹住。</small></div></li>
+          <li><span class="step-num">3</span><div><b>疯狂连点，别松手！</b><small>抓住后快速按空格键，手机则连点「抓」。抓力掉光或运气不好，娃娃会滑回去。</small></div></li>
+          <li><span class="step-num">4</span><div><b>送进取物口</b><small>爪子会自动移到右侧，松开后娃娃就是你的啦。</small></div></li>
+        </ol>
+        <div class="help-phone">
+          <div class="help-phone-copy">
+            <b>用手机玩</b>
+            <span>手机扫码或打开下面的地址；本地运行时请连同一个 Wi-Fi。</span>
+            <span class="phone-url" id="phoneUrl">http://电脑局域网IP:4173</span>
+            <span>按住左下摇杆移动，点右下「抓」下爪；抓住后快速连点它。</span>
+          </div>
+          <div class="phone-qr" id="phoneQr" aria-label="手机游玩二维码"></div>
+        </div>
+        <div class="help-tip">小秘诀：从正上方对准娃娃的中心，抓得更稳哦！</div>
+        <button class="primary-btn" id="helpDone" type="button">知道啦</button>
+      </div>
+    </div>
+
+    <div class="orientation-overlay" id="orientationOverlay" aria-hidden="true">
+      <div class="orient-phone"><span></span></div>
+      <b>横屏游玩更尽兴</b>
+      <p>把手机转过来，整台娃娃机都是你的～</p>
+      <button class="text-btn" id="orientationContinue" type="button">竖屏也能玩</button>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

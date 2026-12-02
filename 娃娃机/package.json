@@ -1,0 +1,12 @@
+{
+  "name": "wave-catch",
+  "version": "1.0.0",
+  "description": "Wave Catch — a cute 3D beach-side claw machine game built with Three.js",
+  "scripts": {
+    "start": "node serve.mjs",
+    "dev": "node serve.mjs"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "private": true
+}
