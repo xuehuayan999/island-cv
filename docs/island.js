@@ -4,8 +4,6 @@ const canvas = document.querySelector('#island');
 const islandPage = canvas.closest('main');
 const cover = document.querySelector('#cover');
 const enter = document.querySelector('#enter');
-const guide = document.querySelector('#entry-guide');
-const enterReady = document.querySelector('#enter-ready');
 const entryStatus = document.querySelector('#entry-status');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const started = performance.now();
@@ -843,18 +841,13 @@ function unpackParkLighting(raw) {
   return {vertices,indices};
 }
 
-function createScene(createIslandRenderer) {
-  const {uniforms,begin,finish,uploadMesh,textureAt,canvasTexture,show,ready,clawWorld}=createIslandRenderer(
-    canvas,vertexSource,fragmentSource,scheduleFrame
+function createScene(createIslandRenderer,track) {
+  const {uniforms,begin,finish,uploadMesh,textureAt,canvasTexture,show,clawWorld}=createIslandRenderer(
+    canvas,vertexSource,fragmentSource,scheduleFrame,track
   );
   islandClawWorld=clawWorld;
   refreshBag();
-  loadDockHost(clawWorld).catch(error=>{
-    console.warn('码头虚拟形象未加载',error);
-    hostButton.classList.add('model-unavailable');
-    scheduleFrame();
-  });
-  ready.then(scheduleFrame);
+  track('码头小女孩',loadDockHost(clawWorld));
   const meshes=[waterMesh(),terrain(),dock()].map(data=>uploadMesh(data));
   meshes[4]=uploadMesh(yacht());
   reefMeshes().forEach((mesh,index)=>{meshes[index+9]=uploadMesh(mesh);});
@@ -884,22 +877,18 @@ function createScene(createIslandRenderer) {
       ? new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
       : packed;
   }
-  packedMesh('./materials/river-dolphin.gz').then(raw=>{
+  track('海豚',packedMesh('./materials/river-dolphin.gz').then(raw=>{
     const count=new DataView(raw).getUint32(0,true);
     const vertices=new Float32Array(raw,4,count*11);
     const indices=new Uint16Array(raw,4+vertices.byteLength);
     meshes[3]=uploadMesh(vertices,indices);
     scheduleFrame();
-  }).catch(error=>console.warn('亚马孙河豚模型未加载',error));
-  signFaces.forEach(async ({vertices,image},index)=>{
-    try {
+  }));
+  track('过山车沿线路牌',Promise.all(signFaces.map(async ({vertices,image},index)=>{
       const texture=await textureAt('./coaster/signs/'+image+'.jpg');
       meshes[29+index]={...uploadMesh(vertices),texture};
       scheduleFrame();
-    } catch(error) {
-      console.warn('过山车路牌图片未加载',error);
-    }
-  });
+  })));
 
   async function loadFrog() {
     const [raw,texture]=await Promise.all([
@@ -910,7 +899,7 @@ function createScene(createIslandRenderer) {
     frogReady=true;
     scheduleFrame();
   }
-  loadFrog().catch(error=>console.warn('奶蛙车身未加载',error));
+  track('奶蛙车身',loadFrog());
 
   async function loadTrees() {
     const [raw,broad,needle]=await Promise.all([
@@ -933,7 +922,7 @@ function createScene(createIslandRenderer) {
     });
     scheduleFrame();
   }
-  loadTrees().catch(error=>console.warn('树木未加载',error));
+  track('树木',loadTrees());
   uniforms.treeShadows.value=new Float32Array(parkTrees.flatMap(([x,z,,height])=>[x,z,height]));
 
   async function loadFerris() {
@@ -951,21 +940,21 @@ function createScene(createIslandRenderer) {
     ferrisReady=true;
     scheduleFrame();
   }
-  loadFerris().catch(error=>console.warn('摩天轮未加载',error));
+  track('摩天轮',loadFerris());
   const lampLights=lampSites.flatMap(([x,z])=>[x,groundAt(x,z)+.83,z]);
-  packedMesh('./materials/park-lighting.gz').then(raw=>{
+  track('路灯',packedMesh('./materials/park-lighting.gz').then(raw=>{
     const {vertices,indices}=unpackParkLighting(raw);
     meshes[15]=uploadMesh(vertices,indices);
     scheduleFrame();
-  }).catch(error=>console.warn('岛上路灯未加载',error));
-  fetch('./library/mesh.bin').then(response=>{
+  }));
+  track('图书馆',fetch('./library/mesh.bin').then(response=>{
     if(!response.ok) throw new Error('无法读取图书馆模型');
     return response.arrayBuffer();
   }).then(binary=>{
     if(!binary.byteLength || binary.byteLength%132) throw new Error('图书馆模型数据不完整');
     meshes[8]=uploadMesh(new Float32Array(binary));
     scheduleFrame();
-  }).catch(error=>console.warn('图书馆模型未加载',error));
+  }));
 
   async function loadLingnan() {
     const [binary,texture]=await Promise.all([packedMesh('./lingnan/mesh.gz'),textureAt('./lingnan/emblem.jpg')]);
@@ -973,9 +962,9 @@ function createScene(createIslandRenderer) {
     meshes[14]={...uploadMesh(new Float32Array(binary)),texture};
     scheduleFrame();
   }
-  loadLingnan().catch(error=>console.warn('岭南教学楼未加载',error));
+  track('岭南教学楼',loadLingnan());
 
-  Promise.all(Array.from({length:5},async (_,index)=>{
+  track('泳圈鲨鱼',Promise.all(Array.from({length:5},async (_,index)=>{
     const path='./shark/swim-'+index;
     const [raw,texture]=await Promise.all([packedMesh(path+'.gz'),textureAt(path+'.png')]);
     if(!raw.byteLength || raw.byteLength%132) throw new Error('泳圈鲨鱼模型数据不完整');
@@ -983,7 +972,7 @@ function createScene(createIslandRenderer) {
   })).then(parts=>{
     parts.forEach((part,index)=>{meshes[36+index]=part;});
     scheduleFrame();
-  }).catch(error=>console.warn('泳圈鲨鱼未加载',error));
+  }));
 
   const emptyRipples=new Float32Array(40);
   const swimmers=[createDolphin(0),createDolphin(1)];
@@ -1098,13 +1087,13 @@ function createScene(createIslandRenderer) {
 
 let draw;
 let enteredAt;
+let entranceReady=false;
 
 const sky=document.querySelector('#sea-sky');
 const lightingControls=document.querySelector('#lighting');
 let animationFrame;
 function enterIsland() {
-  if (!draw || contextLost || enteredAt !== undefined) return;
-  if(guide.matches(':popover-open')) guide.hidePopover();
+  if (!entranceReady || contextLost || enteredAt !== undefined) return;
   enteredAt=performance.now();
   resetPrizeBag();
   islandAudio.start();
@@ -1146,12 +1135,7 @@ function frame(now) {
   if (!motion.matches || park || islandTour || sharkFollow || hostVisit || fireworksAge>=0 || pointerRipples.length) scheduleFrame();
 }
 
-enter.addEventListener('click',event=>{
-  if(!draw || contextLost) return;
-  event.preventDefault();
-  enterIsland();
-});
-enterReady.addEventListener('click',enterIsland);
+enter.addEventListener('click',enterIsland);
 document.addEventListener('keydown',event=>{
   if(event.key==='Enter' && !event.repeat && !event.isComposing && enteredAt===undefined &&
      (event.target===document.body || event.target===document.documentElement)){
@@ -1160,27 +1144,75 @@ document.addEventListener('keydown',event=>{
   }
 });
 
+async function loadInterface() {
+  const preview=matchMedia('(orientation: portrait)').matches?'island-preview-mobile.jpg':'island-preview.jpg';
+  const urls=['./'+preview+'?v=populated','./assets/resume-portrait.jpg','./host/night-portrait.png',
+    ...Array.from({length:12},(_,i)=>'./claw/sprites/'+i+'.png')];
+  await Promise.all([
+    ...urls.map(url=>{
+      const image=new Image();
+      image.src=url;
+      return image.decode();
+    }),
+    document.fonts.load('1em "Island Hand"'),document.fonts.load('1em "Luckiest Guy"'),
+    import('./claw/companion.mjs?v=rear-seat')
+  ]);
+}
+
 async function start() {
+  const pending=new Set();
+  const jobs=[];
+  let failed=false;
+  function report() {
+    if(failed || contextLost) return;
+    const next=pending.values().next().value;
+    entryStatus.textContent=next
+      ? '已完成 '+(jobs.length-pending.size)+'/'+jobs.length+' 组 · 正在加载'+next+'…'
+      : '正在绘制完整小岛…';
+  }
+  function track(name,promise) {
+    pending.add(name);
+    jobs.push(promise.then(()=>{
+      pending.delete(name);
+      report();
+    },error=>{
+      if(!failed) entryStatus.textContent=name+'加载失败，请重新加载。';
+      failed=true;
+      console.error(name,error);
+    }));
+  }
   try {
-    const {createIslandRenderer}=await import('./island-renderer.mjs?v=welcome-boarding');
-    const render=createScene(createIslandRenderer);
-    draw=(...argumentsForScene)=>{
-      const sceneReady=render(...argumentsForScene);
-      if(canvas.hidden && sceneReady) {
+    if(window.islandShellErrors.length) throw new Error('页面文件加载失败');
+    const {createIslandRenderer}=await import('./island-renderer.mjs?v=full-island');
+    const render=createScene(createIslandRenderer,track);
+    track('头像、字体和玩偶图鉴',loadInterface());
+    track('娃娃机和 12 个玩偶',prepareClawPage());
+    report();
+    await Promise.all(jobs);
+    if(failed) return;
+    draw=(...args)=>{
+      const visible=render(...args);
+      if(visible && canvas.hidden) {
         canvas.hidden=false;
         islandPage.classList.remove('static-preview');
       }
+      return visible;
     };
-    enterReady.hidden=false;
-    entryStatus.textContent='3D 小岛已准备好，可以登岛了。';
-    prepareClawPage();
+    if(contextLost) return;
+    if(!draw(0,0)) throw new Error('场景尚未绘制完成');
+    entranceReady=true;
+    enter.disabled=false;
+    entryStatus.parentElement.hidden=true;
     if(new URLSearchParams(location.search).get('play')==='claw') enterClawFromLink();
-  } catch (error) {
-    islandPage.classList.add('static-preview');
-    entryStatus.textContent='当前无法打开 3D 场景，你仍可以查看下面两份简历。';
-    console.warn('小岛使用静态预览',error);
+    scheduleFrame();
+  } catch(error) {
+    entranceReady=false;
+    enter.disabled=true;
+    entryStatus.parentElement.hidden=false;
+    failed=true;
+    entryStatus.textContent='无法完整打开 3D 小岛，请重新加载。';
+    console.error('小岛启动失败',error);
   }
-  scheduleFrame();
 }
 
 canvas.addEventListener('pointermove',pointAtWater);
@@ -1195,9 +1227,11 @@ canvas.addEventListener('webglcontextlost',event => {
   islandPage.classList.add('static-preview');
   sky.hidden=true;
   contextLost=true;
-  enterReady.hidden=true;
+  enter.disabled=true;
+  entryStatus.parentElement.hidden=false;
+  entryStatus.textContent='3D 画面中断，请重新加载。';
 });
-canvas.addEventListener('webglcontextrestored',()=>{contextLost=false; enterReady.hidden=!draw; scheduleFrame();});
+canvas.addEventListener('webglcontextrestored',()=>{if(enteredAt===undefined) { location.reload(); return; } contextLost=false; scheduleFrame();});
 window.addEventListener('resize',() => {
   if (motion.matches) scheduleFrame();
 });

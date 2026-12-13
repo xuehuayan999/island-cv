@@ -6,7 +6,18 @@
 <meta name="theme-color" content="#6eacc7">
 <title>我的小岛</title>
 <link rel="icon" href="data:,">
-<link rel="modulepreload" href="./island-renderer.mjs?v=welcome-boarding">
+<script>
+window.islandShellErrors=[];
+window.addEventListener('error',event=>{
+  const tag=event.target;
+  if(tag instanceof HTMLScriptElement || (tag instanceof HTMLLinkElement && tag.rel==='stylesheet')) {
+    window.islandShellErrors.push(tag.src || tag.href);
+    const status=document.getElementById('entry-status');
+    if(status) status.textContent='页面文件加载失败，请重新加载。';
+  }
+},true);
+</script>
+<link rel="modulepreload" href="./island-renderer.mjs?v=full-island">
 <meta name="description" content="欢迎来到我的小岛，一座坐落在蓝色海洋中的 3D 小岛。">
 <link rel="preload" href="./fonts/LuckiestGuy-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="./fonts/island-hand.css?v=1">
@@ -47,14 +58,10 @@ canvas[hidden] { display: none; }
 .title-island { transform: rotate(2deg); }
 .title-exclamation { margin-inline-start: -.10em; color: #2683b6; transform: translateY(-.085em) rotate(11deg); }
 p { font-size: clamp(1rem, 1.8vw, 1.65rem); letter-spacing: .11em; margin: 0; }
+#cover button:disabled { opacity:.65; cursor:wait; }
+#entry-loading { margin-top:.45rem; font-size:.93rem; }
+#entry-loading a { color:inherit; pointer-events:auto; margin-inline-start:.65em; }
 #enter { margin-top: clamp(17px, 4vh, 36px); }
-#entry-guide { width:min(440px,90vw); max-height:82vh; overflow:auto; border:0; border-radius:20px; padding:24px; color:#25443e; background:#fffaf0; box-shadow:0 12px 48px #17332e44; }
-#entry-guide::backdrop { background:#183d434d; }
-#entry-guide h2 { margin:0 0 .5rem; }
-#entry-guide p { font:inherit; letter-spacing:normal; }
-#entry-guide details { margin:1em 0; }
-#entry-guide summary { cursor:pointer; }
-#entry-guide button { min-height:44px; padding:.5em 1em; border:0; border-radius:24px; background:#e2efec; color:inherit; cursor:pointer; }
 @media (prefers-reduced-motion: reduce) { #cover { transition: none; } }
 #sea-sky { position: absolute; inset: 0; overflow: hidden; z-index: -1; background: radial-gradient(ellipse at 19% 14%, #fffce2 0%, #fff6d86b 4%, transparent 22%), linear-gradient(#6bb5e4, #a7d8f1 46%, #f6e5eb 83%); }
 .cloud { position: absolute; width: 31vw; height: 11vw; min-width: 160px; min-height: 56px; background: radial-gradient(ellipse at 26% 64%, #fff 0 12%, transparent 25%), radial-gradient(ellipse at 40% 43%, #fff 0 21%, transparent 35%), radial-gradient(ellipse at 59% 56%, #fff 0 17%, transparent 33%), radial-gradient(ellipse at 71% 66%, #fdfdff 0 11%, transparent 23%); filter: blur(3px); opacity: .86; animation: drift 18s linear infinite alternate; }
@@ -220,7 +227,7 @@ main:has(#bag-open:not([hidden])) #fireworks-tools { top:max(122px,calc(env(safe
 </style>
 <script src="./audio.js?v=2" defer></script>
 <script src="./reef.js?v=monument" defer></script>
-<script src="./claw.js?v=welcome-boarding" defer></script>
+<script src="./claw.js?v=full-island" defer></script>
 <script src="./environment.js?v=weather" defer></script>
 <script src="./host.js?v=welcome-boarding" defer></script>
 <script src="./prize-bag.js?v=visit" defer></script>
@@ -230,7 +237,7 @@ main:has(#bag-open:not([hidden])) #fireworks-tools { top:max(122px,calc(env(safe
 <script src="./companions.js?v=rear-seat" defer></script>
 <script src="./island-time.js?v=one-fireworks-note" defer></script>
 <script src="./island-photo.js?v=landmark-clock" defer></script>
-<script src="./island.js?v=instant-entry" defer></script>
+<script src="./island.js?v=full-island" defer></script>
 </head>
 <body>
 <main class="static-preview" aria-label="我的小岛">
@@ -242,7 +249,9 @@ main:has(#bag-open:not([hidden])) #fireworks-tools { top:max(122px,calc(env(safe
         <span class="title-line" aria-hidden="true"><span class="title-word title-welcome">Welcome</span> <span class="title-word title-to">to</span></span>
         <span class="title-line" aria-hidden="true"><span class="title-word title-my">My</span> <span class="title-word title-island">Island</span><span class="title-word title-exclamation">!</span></span>
       </h1>
-      <button id="enter" type="button" popovertarget="entry-guide">进入小岛 <kbd>Enter</kbd></button>
+      <button id="enter" type="button" disabled>进入小岛 <kbd>Enter</kbd></button>
+      <div id="entry-loading"><span id="entry-status" role="status">正在准备小岛…</span><a href="">重新加载</a></div>
+      <noscript>请启用 JavaScript 后重新加载小岛。</noscript>
     </div>
   </div>
   <div id="cut" aria-hidden="true"></div>
@@ -338,20 +347,16 @@ main:has(#bag-open:not([hidden])) #fireworks-tools { top:max(122px,calc(env(safe
     </div>
     <div id="landmark-text"></div>
   </section>
-  <section id="entry-guide" popover aria-labelledby="entry-guide-title">
-    <h2 id="entry-guide-title">小岛导览</h2>
-    <p id="entry-status" role="status">可以先点开建筑，查看岛主的简历。</p>
-    <details><summary>图书馆 · 广东金融学院</summary><div id="library-resume"><dl class="island-resume">
+  <section hidden>
+    <div id="library-resume"><dl class="island-resume">
         <dt>专业</dt><dd>市场营销</dd>
         <dt>实习经历</dt><dd>北鼎科技 · 新媒体运营实习</dd>
         <dt>校园经历</dt><dd>在校学生会组织、策划了多场大型校园活动。</dd>
-      </dl></div></details>
-    <details><summary>岭南教学楼 · 香港岭南大学</summary><div id="lingnan-resume"><dl class="island-resume">
+      </dl></div>
+    <div id="lingnan-resume"><dl class="island-resume">
         <dt>就读专业</dt><dd>艺术科技与商业（ATB）</dd>
         <dt>其他活动经历</dt><dd>待补充</dd>
-      </dl></div></details>
-    <button id="enter-ready" type="button" hidden>进入 3D 小岛</button>
-    <button type="button" popovertarget="entry-guide" popovertargetaction="hide">返回封面</button>
+      </dl></div>
   </section>
   <dialog id="walk-resume" class="has-resume" aria-labelledby="walk-resume-title">
     <div class="landmark-heading">

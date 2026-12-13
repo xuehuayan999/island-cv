@@ -37,7 +37,7 @@ export function createFrontSeat(redraw) {
     rig.add(anchor);
     return anchor;
   });
-  new GLTFLoader().load(new URL('./grip.glb',import.meta.url).href,gltf=>{
+  const ready=new GLTFLoader().loadAsync(new URL('./grip.glb',import.meta.url).href).then(gltf=>{
     for(const anchor of grips){
       anchor.clear();
       anchor.add(gltf.scene.clone());
@@ -45,7 +45,7 @@ export function createFrontSeat(redraw) {
     boardingGeometry.dispose();
     skin.dispose();
     redraw();
-  },undefined,error=>console.warn('前排双手未加载',error));
+  });
   function pose(frame) {
     rig.visible=Boolean(frame);
     if(!frame) return;
@@ -56,5 +56,5 @@ export function createFrontSeat(redraw) {
     rig.quaternion.setFromRotationMatrix(basis);
     rig.position.fromArray(frame.center);
   }
-  return {rig,pose};
+  return {rig,pose,ready};
 }

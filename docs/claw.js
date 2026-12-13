@@ -44,7 +44,7 @@ function clawCamera() {
 // Build in the island's own realm so all models share its camera, lights and WebGL context.
 window.createIslandClaw=async function(board,prizes) {
   if(!islandClawWorld) throw new Error('小岛 3D 场景不可用');
-  const {createClawScene}=await import('./claw/scene.js?v=arcade-at-hand');
+  const {createClawScene}=await import('./claw/scene.js?v=full-island');
   const host={
     canvas:islandClawWorld.canvas,
     anisotropy:islandClawWorld.anisotropy,
@@ -80,8 +80,35 @@ window.createIslandClaw=async function(board,prizes) {
   return createClawScene(board,prizes,host);
 };
 
+let clawPageReady;
 function prepareClawPage() {
-  if(!clawPage.hasAttribute('src')) clawPage.src='./claw.html?view=island&v=handwriting';
+  if(clawPageReady) return clawPageReady;
+  clawPageReady=new Promise((resolve,reject)=>{
+    let pageLoaded=false, gameLoaded=false;
+    function onMessage(event) {
+      if(event.origin!==location.origin || event.source!==clawPage.contentWindow) return;
+      if(event.data==='island:claw-ready') { gameLoaded=true; if(pageLoaded) finish(); }
+      if(event.data==='island:flat-claw') finish(new Error('娃娃机未完成 3D 加载'));
+    }
+    function onLoad() {
+      const doc=clawPage.contentDocument;
+      if(!doc || !clawPage.contentWindow.clawStarted || [...doc.querySelectorAll('link[rel="stylesheet"]')].some(link=>!link.sheet)) {
+        finish(new Error('娃娃机页面加载失败'));
+        return;
+      }
+      pageLoaded=true;
+      if(gameLoaded) finish();
+    }
+    function finish(error) {
+      window.removeEventListener('message',onMessage);
+      clawPage.removeEventListener('load',onLoad);
+      if(error) reject(error); else resolve();
+    }
+    window.addEventListener('message',onMessage);
+    clawPage.addEventListener('load',onLoad);
+    clawPage.src='./claw.html?view=island&v=full-island';
+  });
+  return clawPageReady;
 }
 
 function openClawPage(walkView) {
@@ -122,6 +149,7 @@ function approachClaw(view) {
   if(facing>.91 && Math.abs(view.tilt-bedTilt)<.29) openClawPage(view);
 }
 function enterClawFromLink() {
+  if(!entranceReady || contextLost) return;
   enterIsland();
   startParkWalk(clawGate[0],clawGate[1],-Math.PI/2);
   park.nearby=2;

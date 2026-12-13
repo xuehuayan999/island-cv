@@ -295,6 +295,7 @@ function enableFlat() {
 }
 
 async function start3D() {
+  window.clawStarted=true;
   busy=true;
   updateControls();
   result.textContent='正在准备 3D 玩偶…';
@@ -305,6 +306,7 @@ async function start3D() {
     scene3D.canvas.addEventListener('webglcontextlost',enableFlat,{once:true});
     move(x,y);
     result.textContent=matchMedia('(pointer: coarse)').matches?'点按玩偶或拖动摇杆瞄准。':'点按玩偶或用方向键瞄准。';
+    window.parent.postMessage('island:claw-ready',location.origin);
   } catch(error) {
     enableFlat();
     console.warn('Kitty 3D 娃娃机未能启动',error);

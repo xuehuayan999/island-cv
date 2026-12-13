@@ -261,25 +261,14 @@ export async function createClawScene(board,prizes,host) {
   async function loadPrize(index) {
     const path='./claw/prizes/'+index;
     const modelScale=2.24;
-    try {
-      const {vertices,texture}=await loadGeometry(path+'.gz',path+'.jpg');
-      for(let i=0;i<vertices.length;i+=11) {
-        vertices[i]*=modelScale;
-        vertices[i+1]*=modelScale;
-        vertices[i+2]*=modelScale;
-        vertices[i+10]=1-vertices[i+10];
-      }
-      return meshFrom(vertices,texture);
-    } catch {
-      // A single missing model can use its matching portrait inside the live cabinet.
-      const portrait=await loader.loadAsync('./claw/sprites/'+index+'.png');
-      portrait.colorSpace=THREE.SRGBColorSpace;
-      const size=modelScale*384/2060; // original portrait scale in pixels per model unit
-      const geometry=new THREE.PlaneGeometry(size,size).rotateX(-.38);
-      return new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
-        map:portrait,roughness:.86,side:THREE.DoubleSide,alphaTest:.45
-      }));
+    const {vertices,texture}=await loadGeometry(path+'.gz',path+'.jpg');
+    for(let i=0;i<vertices.length;i+=11) {
+      vertices[i]*=modelScale;
+      vertices[i+1]*=modelScale;
+      vertices[i+2]*=modelScale;
+      vertices[i+10]=1-vertices[i+10];
     }
+    return meshFrom(vertices,texture);
   }
   const cabinetReady=loadCabinet();
   const prizesReady=Promise.all(prizes.map(async (prize,index)=>{

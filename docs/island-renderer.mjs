@@ -3,9 +3,9 @@ import { createIslandSky } from './island-sky.mjs?v=weather';
 import { createMonument } from './monument.mjs?v=landmark-clock';
 import { createIslandFireworks } from './island-fireworks.mjs?v=sky-dialog';
 
-import {createFrontSeat} from './coaster/front-seat.mjs?v=boarding';
+import {createFrontSeat} from './coaster/front-seat.mjs?v=full-island';
 
-export function createIslandRenderer(canvas, vertexShader, fragmentShader, redraw) {
+export function createIslandRenderer(canvas, vertexShader, fragmentShader, redraw, track) {
   const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, powerPreference: 'high-performance'});
   renderer.setClearColor(0, 0);
   renderer.shadowMap.enabled = true;
@@ -41,24 +41,24 @@ export function createIslandRenderer(canvas, vertexShader, fragmentShader, redra
   const sky = createIslandSky(THREE, uniforms.time, uniforms.weather);
   const fireworks=createIslandFireworks(THREE);
   landscape.add(sky,fireworks.points);
-  loader.loadAsync('./materials/island-detail.png').then(texture => {
+  track('草地和岩石纹理',loader.loadAsync('./materials/island-detail.png').then(texture => {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.anisotropy = anisotropy;
     uniforms.detailTexture.value = texture;
     redraw();
-  }).catch(error => console.warn('小岛材质纹理未加载', error));
+  }));
 
-  loader.loadAsync('./materials/reef-contact.png').then(texture => {
+  track('礁石水线',loader.loadAsync('./materials/reef-contact.png').then(texture => {
     texture.anisotropy = anisotropy;
     uniforms.reefContact.value = texture;
     redraw();
-  }).catch(error => console.warn('礁石水线细节未加载', error));
+  }));
 
-  const ready = createMonument(THREE).then(result => {
+  track('自由奶蛙像和环形水池',createMonument(THREE).then(result => {
     monument = result;
     if (groundShadow) monument.scene.add(groundShadow);
     redraw();
-  }).catch(error => console.error('自由奶蛙像未加载', error));
+  }));
 
   canvas.addEventListener('webglcontextrestored', () => {
     monument?.invalidate();
@@ -165,6 +165,7 @@ export function createIslandRenderer(canvas, vertexShader, fragmentShader, redra
   }
 
   const rider=createFrontSeat(redraw);
+  track('前排握杆双手',rider.ready);
   landscape.add(rider.rig);
   function finish(time, fireworksAge, pixelScale, seat) {
     rider.pose(seat);
@@ -190,5 +191,5 @@ export function createIslandRenderer(canvas, vertexShader, fragmentShader, redra
     updateShadows() { renderer.shadowMap.needsUpdate = true; },
     anisotropy, canvas, redraw
   };
-  return {uniforms, begin, finish, uploadMesh, textureAt, canvasTexture, show, ready, clawWorld};
+  return {uniforms, begin, finish, uploadMesh, textureAt, canvasTexture, show, clawWorld};
 }
