@@ -65,7 +65,7 @@ function openIslandTour(index,keyboard=false) {
   landmarkTitle.textContent=site.school ?? site.name;
   landmarkCard.classList.toggle('has-resume',Boolean(site.resume));
   if(site.resume) {
-    landmarkText.replaceChildren(document.getElementById(site.resume).content.cloneNode(true));
+    landmarkText.replaceChildren(document.getElementById(site.resume).firstElementChild.cloneNode(true));
   } else {
     landmarkText.textContent=site.caption;
   }

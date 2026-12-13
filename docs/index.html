@@ -47,14 +47,14 @@ canvas[hidden] { display: none; }
 .title-island { transform: rotate(2deg); }
 .title-exclamation { margin-inline-start: -.10em; color: #2683b6; transform: translateY(-.085em) rotate(11deg); }
 p { font-size: clamp(1rem, 1.8vw, 1.65rem); letter-spacing: .11em; margin: 0; }
-.loading { width: min(84%, 460px); min-height: 44px; margin: clamp(17px, 4vh, 36px) auto 0; display:flex; align-items:center; gap: 12px; font: 500 .9rem system-ui, sans-serif; }
-progress { flex: 1; height: 8px; appearance: none; accent-color: #449fce; border: 0; background: #d4eaf7; border-radius: 99px; overflow: hidden; }
-progress::-webkit-progress-bar { background: #d4eaf7; }
-progress::-webkit-progress-value { background: #449fce; border-radius: 99px; }
-progress::-moz-progress-bar { background: #449fce; border-radius: 99px; }
-.loading[hidden] { display: none; }
 #enter { margin-top: clamp(17px, 4vh, 36px); }
-output { min-width: 4ch; text-align: right; }
+#entry-guide { width:min(440px,90vw); max-height:82vh; overflow:auto; border:0; border-radius:20px; padding:24px; color:#25443e; background:#fffaf0; box-shadow:0 12px 48px #17332e44; }
+#entry-guide::backdrop { background:#183d434d; }
+#entry-guide h2 { margin:0 0 .5rem; }
+#entry-guide p { font:inherit; letter-spacing:normal; }
+#entry-guide details { margin:1em 0; }
+#entry-guide summary { cursor:pointer; }
+#entry-guide button { min-height:44px; padding:.5em 1em; border:0; border-radius:24px; background:#e2efec; color:inherit; cursor:pointer; }
 @media (prefers-reduced-motion: reduce) { #cover { transition: none; } }
 #sea-sky { position: absolute; inset: 0; overflow: hidden; z-index: -1; background: radial-gradient(ellipse at 19% 14%, #fffce2 0%, #fff6d86b 4%, transparent 22%), linear-gradient(#6bb5e4, #a7d8f1 46%, #f6e5eb 83%); }
 .cloud { position: absolute; width: 31vw; height: 11vw; min-width: 160px; min-height: 56px; background: radial-gradient(ellipse at 26% 64%, #fff 0 12%, transparent 25%), radial-gradient(ellipse at 40% 43%, #fff 0 21%, transparent 35%), radial-gradient(ellipse at 59% 56%, #fff 0 17%, transparent 33%), radial-gradient(ellipse at 71% 66%, #fdfdff 0 11%, transparent 23%); filter: blur(3px); opacity: .86; animation: drift 18s linear infinite alternate; }
@@ -224,13 +224,13 @@ main:has(#bag-open:not([hidden])) #fireworks-tools { top:max(122px,calc(env(safe
 <script src="./environment.js?v=weather" defer></script>
 <script src="./host.js?v=welcome-boarding" defer></script>
 <script src="./prize-bag.js?v=visit" defer></script>
-<script src="./park.js?v=walk-grip" defer></script>
-<script src="./island-tour.js?v=sea-ride" defer></script>
+<script src="./park.js?v=instant-entry" defer></script>
+<script src="./island-tour.js?v=instant-entry" defer></script>
 <script src="./coaster-sign.js?v=ground-view" defer></script>
 <script src="./companions.js?v=rear-seat" defer></script>
 <script src="./island-time.js?v=one-fireworks-note" defer></script>
 <script src="./island-photo.js?v=landmark-clock" defer></script>
-<script src="./island.js?v=welcome-boarding" defer></script>
+<script src="./island.js?v=instant-entry" defer></script>
 </head>
 <body>
 <main class="static-preview" aria-label="我的小岛">
@@ -242,11 +242,7 @@ main:has(#bag-open:not([hidden])) #fireworks-tools { top:max(122px,calc(env(safe
         <span class="title-line" aria-hidden="true"><span class="title-word title-welcome">Welcome</span> <span class="title-word title-to">to</span></span>
         <span class="title-line" aria-hidden="true"><span class="title-word title-my">My</span> <span class="title-word title-island">Island</span><span class="title-word title-exclamation">!</span></span>
       </h1>
-      <div class="loading">
-        <progress id="progress" aria-label="小岛加载进度" max="100" value="0"></progress>
-        <output id="percentage" aria-hidden="true">0%</output>
-      </div>
-      <button id="enter" type="button" hidden>进入小岛 <kbd>Enter</kbd></button>
+      <button id="enter" type="button" popovertarget="entry-guide">进入小岛 <kbd>Enter</kbd></button>
     </div>
   </div>
   <div id="cut" aria-hidden="true"></div>
@@ -341,19 +337,21 @@ main:has(#bag-open:not([hidden])) #fireworks-tools { top:max(122px,calc(env(safe
       <img class="resume-portrait" src="./assets/resume-portrait.jpg" alt="岛主的简历头像" width="240" height="240" loading="lazy">
     </div>
     <div id="landmark-text"></div>
-    <template id="library-resume">
-      <dl class="island-resume">
+  </section>
+  <section id="entry-guide" popover aria-labelledby="entry-guide-title">
+    <h2 id="entry-guide-title">小岛导览</h2>
+    <p id="entry-status" role="status">可以先点开建筑，查看岛主的简历。</p>
+    <details><summary>图书馆 · 广东金融学院</summary><div id="library-resume"><dl class="island-resume">
         <dt>专业</dt><dd>市场营销</dd>
         <dt>实习经历</dt><dd>北鼎科技 · 新媒体运营实习</dd>
         <dt>校园经历</dt><dd>在校学生会组织、策划了多场大型校园活动。</dd>
-      </dl>
-    </template>
-    <template id="lingnan-resume">
-      <dl class="island-resume">
+      </dl></div></details>
+    <details><summary>岭南教学楼 · 香港岭南大学</summary><div id="lingnan-resume"><dl class="island-resume">
         <dt>就读专业</dt><dd>艺术科技与商业（ATB）</dd>
         <dt>其他活动经历</dt><dd>待补充</dd>
-      </dl>
-    </template>
+      </dl></div></details>
+    <button id="enter-ready" type="button" hidden>进入 3D 小岛</button>
+    <button type="button" popovertarget="entry-guide" popovertargetaction="hide">返回封面</button>
   </section>
   <dialog id="walk-resume" class="has-resume" aria-labelledby="walk-resume-title">
     <div class="landmark-heading">

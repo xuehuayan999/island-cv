@@ -633,7 +633,7 @@ function readSchool(index) {
   const site=landmarks[index];
   walkResume.querySelector('h2').textContent=site.school;
   walkResume.querySelector('.walk-resume-details').replaceChildren(
-    document.getElementById(site.resume).content.cloneNode(true));
+    document.getElementById(site.resume).firstElementChild.cloneNode(true));
   clearParkKeys();
   endWheelDrag();
   walkResume.showModal();

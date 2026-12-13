@@ -3,17 +3,12 @@
 const canvas = document.querySelector('#island');
 const islandPage = canvas.closest('main');
 const cover = document.querySelector('#cover');
-const progress = document.querySelector('#progress');
-const percentage = document.querySelector('#percentage');
 const enter = document.querySelector('#enter');
-const loadingRow = progress.closest('.loading');
+const guide = document.querySelector('#entry-guide');
+const enterReady = document.querySelector('#enter-ready');
+const entryStatus = document.querySelector('#entry-status');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const started = performance.now();
-
-function loading(value) {
-  progress.value = value;
-  percentage.textContent = value + '%';
-}
 
 const coastlineGLSL = `
 float coast(float a) {
@@ -859,7 +854,7 @@ function createScene(createIslandRenderer) {
     hostButton.classList.add('model-unavailable');
     scheduleFrame();
   });
-  ready.then(()=>{entranceReady=true; prepareClawPage(); scheduleFrame();});
+  ready.then(scheduleFrame);
   const meshes=[waterMesh(),terrain(),dock()].map(data=>uploadMesh(data));
   meshes[4]=uploadMesh(yacht());
   reefMeshes().forEach((mesh,index)=>{meshes[index+9]=uploadMesh(mesh);});
@@ -1103,12 +1098,13 @@ function createScene(createIslandRenderer) {
 
 let draw;
 let enteredAt;
-let entranceReady=false;
+
 const sky=document.querySelector('#sea-sky');
 const lightingControls=document.querySelector('#lighting');
 let animationFrame;
 function enterIsland() {
-  if (enter.hidden || enteredAt !== undefined) return;
+  if (!draw || contextLost || enteredAt !== undefined) return;
+  if(guide.matches(':popover-open')) guide.hidePopover();
   enteredAt=performance.now();
   resetPrizeBag();
   islandAudio.start();
@@ -1130,19 +1126,10 @@ function frame(now) {
   animationFrame=undefined;
   if(contextLost) return;
   const age=now-started;
-  if (enter.hidden) {
-    const loaded=Math.min(entranceReady?1:.94,age/(motion.matches?350:650));
-    loading(Math.floor(loaded*100));
-    if (loaded===1) {
-      loadingRow.hidden=true;
-      enter.hidden=false;
-      if(new URLSearchParams(location.search).get('play')==='claw') enterClawFromLink();
-    }
-  }
   const time=motion.matches?0:age/1000;
   if (enteredAt===undefined || !draw) {
     draw?.(time,0);
-    if (enter.hidden || (draw && !motion.matches)) scheduleFrame();
+    if (draw && !motion.matches) scheduleFrame();
     return;
   }
 
@@ -1159,9 +1146,18 @@ function frame(now) {
   if (!motion.matches || park || islandTour || sharkFollow || hostVisit || fireworksAge>=0 || pointerRipples.length) scheduleFrame();
 }
 
-enter.addEventListener('click',enterIsland);
-document.addEventListener('keydown',event => {
-  if (event.key==='Enter' && !event.repeat && !event.isComposing) enterIsland();
+enter.addEventListener('click',event=>{
+  if(!draw || contextLost) return;
+  event.preventDefault();
+  enterIsland();
+});
+enterReady.addEventListener('click',enterIsland);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Enter' && !event.repeat && !event.isComposing && enteredAt===undefined &&
+     (event.target===document.body || event.target===document.documentElement)){
+    event.preventDefault();
+    enter.click();
+  }
 });
 
 async function start() {
@@ -1175,9 +1171,13 @@ async function start() {
         islandPage.classList.remove('static-preview');
       }
     };
+    enterReady.hidden=false;
+    entryStatus.textContent='3D 小岛已准备好，可以登岛了。';
+    prepareClawPage();
+    if(new URLSearchParams(location.search).get('play')==='claw') enterClawFromLink();
   } catch (error) {
     islandPage.classList.add('static-preview');
-    entranceReady=true;
+    entryStatus.textContent='当前无法打开 3D 场景，你仍可以查看下面两份简历。';
     console.warn('小岛使用静态预览',error);
   }
   scheduleFrame();
@@ -1195,8 +1195,9 @@ canvas.addEventListener('webglcontextlost',event => {
   islandPage.classList.add('static-preview');
   sky.hidden=true;
   contextLost=true;
+  enterReady.hidden=true;
 });
-canvas.addEventListener('webglcontextrestored',()=>{contextLost=false; scheduleFrame();});
+canvas.addEventListener('webglcontextrestored',()=>{contextLost=false; enterReady.hidden=!draw; scheduleFrame();});
 window.addEventListener('resize',() => {
   if (motion.matches) scheduleFrame();
 });
