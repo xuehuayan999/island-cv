@@ -1,0 +1,3 @@
+[submodule "references/rollercoaster"]
+	path = references/rollercoaster
+	url = https://github.com/StarKnightt/rollercoaster.git
