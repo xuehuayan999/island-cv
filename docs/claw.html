@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kitty 娃娃机 · 我的小岛</title>
+<script>if (window.parent === window) location.replace('./?play=claw');</script>
+<link rel="stylesheet" href="./fonts/island-hand.css?v=1">
+<link rel="stylesheet" href="./claw-game.css?v=arcade-at-hand">
+<script src="./prize-bag.js?v=visit" defer></script>
+<script src="./claw-game.js?v=arcade-at-hand" defer></script>
+</head>
+<body>
+<main aria-labelledby="claw-title">
+  <h1 id="claw-title" class="sr-only">海岛上的 Kitty 娃娃机</h1>
+  <div id="board" class="is-loading" aria-label="玩偶机舱" aria-describedby="controls-help">
+    <div id="aim" aria-hidden="true"><div class="head"><i></i><b></b></div></div>
+  </div>
+  <nav aria-label="娃娃机视角">
+    <a href="./" id="exit">返回小岛</a>
+    <button type="button" id="view" aria-pressed="false" hidden>俯视瞄准</button>
+  </nav>
+  <button type="button" id="pickup" hidden>拾取玩偶</button>
+  <section id="prize-card" aria-labelledby="prize-label" hidden>
+    <img id="prize-portrait" alt="">
+    <div>
+      <strong id="prize-label"></strong>
+      <div><button id="stash" type="button">放进背包</button>
+      <button id="take-along" type="button" hidden>带它同行</button>
+      <button id="later" type="button">先拿着</button></div>
+    </div>
+  </section>
+  <button type="button" id="held-prize" hidden>手里的玩偶</button>
+  <div id="console" role="group" aria-label="抓取控制">
+    <div id="stick" aria-hidden="true"><span></span></div>
+    <div class="status">
+      <strong id="count">已抓到 0 / 12</strong>
+      <p id="result" role="status">正在准备玩偶…</p>
+    </div>
+    <div class="actions">
+      <button id="drop" type="button" aria-keyshortcuts="Space">下爪<kbd aria-hidden="true">空格</kbd></button>
+      <button id="refill" type="button" hidden>补满玩偶</button>
+    </div>
+  </div>
+  <p id="controls-help" class="sr-only">用方向键、摇杆或点按玩偶瞄准，按空格或下爪按钮抓取。按 Esc 返回小岛。</p>
+</main>
+</body>
+</html>

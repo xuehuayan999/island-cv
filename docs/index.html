@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6eacc7">
+<title>我的小岛</title>
+<link rel="icon" href="data:,">
+<link rel="modulepreload" href="./island-renderer.mjs?v=welcome-boarding">
+<meta name="description" content="欢迎来到我的小岛，一座坐落在蓝色海洋中的 3D 小岛。">
+<link rel="preload" href="./fonts/LuckiestGuy-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="./fonts/island-hand.css?v=1">
+<style>
+@font-face {
+  font-family: "Luckiest Guy";
+  src: url("./fonts/LuckiestGuy-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+* { box-sizing: border-box; }
+html, body, main { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body { background: #6eacc7; color: #774553; }
+main { position: relative; isolation: isolate; background: linear-gradient(155deg, #93c6d8, #5797b9); }
+main.static-preview { background: url('./island-preview.jpg?v=populated') center / cover no-repeat; }
+@media (orientation: portrait) {
+  main.static-preview { background-image: url('./island-preview-mobile.jpg?v=populated'); }
+}
+canvas { display: block; width: 100%; height: 100%; }
+canvas.wheel-look { cursor: grab; touch-action: none; }
+canvas.wheel-dragging { cursor: grabbing; }
+canvas:focus { outline: none; }
+canvas[hidden] { display: none; }
+#cover { position: absolute; inset: 0; transition: opacity .75s ease, visibility .75s; pointer-events: none; color: #214c63; background: linear-gradient(to bottom, #eefaff30 5%, transparent 32%, transparent 46%, #f0faffd9 66%, #f0faff 88%); }
+#cover button { pointer-events: auto; min-height: 44px; border: 1px solid #78b8dc; border-radius: 99px; background: #d9f1ff; color: #214c63; padding: .65em 1.2em; font: 650 1rem system-ui, sans-serif; cursor: pointer; }
+#cover button:hover { background: #c5eaff; }
+#cover button:focus-visible { outline: 2px solid #2579a6; outline-offset: 4px; }
+#cover kbd { margin-left: .55em; font: inherit; color: #2a6583; }
+#cover.finished { opacity: 0; visibility: hidden; }
+.intro { position: absolute; inset: auto 0 max(6vh, env(safe-area-inset-bottom)) 0; text-align: center; padding: 0 20px; }
+.cover-title { display: grid; justify-items: center; gap: .10em; margin: 0; color: #107752; font: 400 clamp(2rem, min(8.8vw, 12.2vh), 7.4rem)/.83 "Luckiest Guy", "Arial Black", system-ui, sans-serif; letter-spacing: .012em; }
+.title-line { display: flex; align-items: baseline; justify-content: center; gap: .18em; white-space: nowrap; }
+.title-line:first-child { margin-inline-end: .31em; }
+.title-line:last-child { margin-inline-start: .27em; }
+.title-word { display: inline-block; }
+.title-welcome { font-size: .75em; transform: translateY(-.035em) rotate(-4deg); }
+.title-to { font-size: .46em; color: #2683b6; transform: translateY(.17em) rotate(8deg); }
+.title-my { font-size: .64em; color: #2683b6; transform: translateY(.10em) rotate(-8deg); }
+.title-island { transform: rotate(2deg); }
+.title-exclamation { margin-inline-start: -.10em; color: #2683b6; transform: translateY(-.085em) rotate(11deg); }
+p { font-size: clamp(1rem, 1.8vw, 1.65rem); letter-spacing: .11em; margin: 0; }
+.loading { width: min(84%, 460px); min-height: 44px; margin: clamp(17px, 4vh, 36px) auto 0; display:flex; align-items:center; gap: 12px; font: 500 .9rem system-ui, sans-serif; }
+progress { flex: 1; height: 8px; appearance: none; accent-color: #449fce; border: 0; background: #d4eaf7; border-radius: 99px; overflow: hidden; }
+progress::-webkit-progress-bar { background: #d4eaf7; }
+progress::-webkit-progress-value { background: #449fce; border-radius: 99px; }
+progress::-moz-progress-bar { background: #449fce; border-radius: 99px; }
+.loading[hidden] { display: none; }
+#enter { margin-top: clamp(17px, 4vh, 36px); }
+output { min-width: 4ch; text-align: right; }
+@media (prefers-reduced-motion: reduce) { #cover { transition: none; } }
+#sea-sky { position: absolute; inset: 0; overflow: hidden; z-index: -1; background: radial-gradient(ellipse at 19% 14%, #fffce2 0%, #fff6d86b 4%, transparent 22%), linear-gradient(#6bb5e4, #a7d8f1 46%, #f6e5eb 83%); }
+.cloud { position: absolute; width: 31vw; height: 11vw; min-width: 160px; min-height: 56px; background: radial-gradient(ellipse at 26% 64%, #fff 0 12%, transparent 25%), radial-gradient(ellipse at 40% 43%, #fff 0 21%, transparent 35%), radial-gradient(ellipse at 59% 56%, #fff 0 17%, transparent 33%), radial-gradient(ellipse at 71% 66%, #fdfdff 0 11%, transparent 23%); filter: blur(3px); opacity: .86; animation: drift 18s linear infinite alternate; }
+.cloud:nth-child(1) { left: 14%; top: 12%; }
+.cloud:nth-child(2) { left: 63%; top: 21%; scale: .78; opacity: .72; animation-delay: -6s; }
+.cloud:nth-child(3) { left: -11%; top: 31%; scale: .63; opacity: .64; animation-delay: -11s; }
+@keyframes drift { to { translate: 7vw 0; } }
+#cut { position: absolute; inset: 0; background: #291d2b; opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cloud { animation: none; } }
+#credits { position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); max-width: min(270px, 55vw); padding: .35rem .6rem; border-radius: 10px; background: #fff9f3ee; color: #654550; font: .8rem/1.45 system-ui, sans-serif; }
+#credits summary { cursor: pointer; }
+#credits p { margin-top: .35rem; font: inherit; letter-spacing: normal; }
+#credits a { color: #764354; }
+#lighting { position: absolute; z-index: 3; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); padding: 4px; border: 1px solid #ffffffad; border-radius: 99px; background: #f6fbf1ed; color: #254351; box-shadow: 0 3px 16px #10253b35; font: 500 .9rem system-ui, sans-serif; }
+#lighting button { min-height: 40px; padding: 0 .8em; border: 0; border-radius: 99px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+#lighting button[aria-pressed="true"] { color: #fff9ed; background: #355267; }
+#lighting button:focus-visible { outline: 2px solid #355267; outline-offset: 2px; }
+@media (max-width: 900px) { #lighting { top: auto; bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); } }
+#sleep-signs { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.sleep-sign { position: absolute; transform: translate(-5%, -92%); white-space: nowrap; color: #e5f1ff; filter: drop-shadow(0 1px 2px #173049); font: italic 750 clamp(.65rem, 1.15vw, 1rem)/1 system-ui, sans-serif; }
+.sleep-sign span { display: inline-block; margin-right: .12em; animation: sleepy 2.9s ease-in-out infinite; animation-delay: calc(var(--offset, 0s) + var(--letter, 0s)); }
+.sleep-sign span:nth-child(2) { --letter: .22s; font-size: 1.22em; }
+.sleep-sign span:nth-child(3) { --letter: .44s; font-size: 1.45em; }
+@keyframes sleepy { 0%,100% { opacity: 0; transform: translate(-.12em,.35em); } 29%,63% { opacity: .95; } 100% { transform: translate(.4em,-.65em); } }
+@media (prefers-reduced-motion: reduce) { .sleep-sign span { animation: none; opacity: .85; } }
+#audio-controls { position: absolute; z-index: 3; left: max(16px, env(safe-area-inset-left)); top: max(16px, env(safe-area-inset-top)); display: flex; gap: 4px; padding: 4px; border: 1px solid #ffffffad; border-radius: 99px; background: #f6fbf1ed; color: #254351; box-shadow: 0 3px 16px #10253b35; font: 500 .9rem system-ui, sans-serif; }
+#audio-controls button { padding: 0 .7em; min-height: 40px; border: 0; border-radius: 99px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+#audio-controls button[aria-pressed="true"] { background: #e1ecea; }
+#audio-controls button:focus-visible { outline: 2px solid #355267; outline-offset: 2px; }
+#audio-controls span { margin-left: .25em; font-size: .83em; font-weight: 700; }
+@media (max-width: 740px) { #audio-controls { top: auto; bottom: max(42px, calc(env(safe-area-inset-bottom) + 34px)); left: max(10px, env(safe-area-inset-left)); } }
+#park-panel { position:absolute; z-index:3; bottom:max(16px, env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 30px); padding:9px 13px; border:1px solid #ffffffae; border-radius:16px; background:#fff8ebee; color:#3d4b37; text-align:center; font:500 .9rem system-ui,sans-serif; box-shadow:0 4px 24px #22384c22; }
+#claw-page { position:fixed; inset:0; z-index:10; border:0; width:100%; height:100%; background:transparent; }
+#claw-page[hidden] { display:none; }
+main.playing-claw > :not(#island):not(#sea-sky) { visibility:hidden; }
+#park-panel p { font:inherit; letter-spacing:normal; margin:0 0 6px; }
+#park-panel button { min-height:40px; border:0; border-radius:30px; padding:.4rem .9rem; background:#526447; color:#fffaf0; font:inherit; cursor:pointer; }
+#park-panel button+button { margin-left:5px; }
+#park-panel button:focus-visible { outline:2px solid #435635; outline-offset:2px; }
+#landmarks { position:absolute; inset:0; z-index:2; pointer-events:none; }
+#tour-exit { border:1px solid #fffaf1; border-radius:99px; padding:.55em .9em; color:#284a43; background:#fffaf0ee; box-shadow:0 2px 12px #243c4038; font:600 .86rem system-ui,sans-serif; pointer-events:auto; cursor:pointer; }
+#landmarks button { position:absolute; border:0; padding:0; margin:0; appearance:none; background:transparent; pointer-events:auto; cursor:zoom-in; -webkit-tap-highlight-color:transparent; }
+#landmarks button:focus-visible { background:#fff6d524; }
+#tour-exit:hover { background:#fff; }
+#shark-hotspot { position:absolute; z-index:3; transform:translate(-50%,-50%); width:clamp(46px,6vw,80px); height:clamp(46px,6vw,80px); border:0; border-radius:50%; background:transparent; cursor:zoom-in; touch-action:manipulation; }
+#shark-hotspot span { position:absolute; top:100%; left:50%; transform:translateX(-50%); white-space:nowrap; padding:.3rem .65rem; border-radius:20px; background:#f2fcff; color:#1d4960; font:600 .82rem system-ui,sans-serif; opacity:0; }
+#shark-hotspot:hover span, #shark-hotspot:focus-visible span { opacity:1; }
+#shark-hotspot:focus-visible { outline:2px solid #f2fcff; }
+#shark-exit { position:absolute; z-index:4; bottom:18px; left:50%; transform:translateX(-50%); border:1px solid #fff; border-radius:99px; background:#f2fcff; color:#1d4960; padding:.65rem 1rem; font:600 .9rem system-ui,sans-serif; cursor:pointer; }
+#tour-exit { position:absolute; z-index:4; bottom:18px; left:50%; transform:translateX(-50%); }
+#landmark-card { position:absolute; z-index:3; right:20px; bottom:68px; width:min(322px, calc(100% - 40px)); box-sizing:border-box; padding:19px 21px; border:1px solid #fff; border-radius:16px; color:#284a43; background:#fff8eaf2; box-shadow:0 8px 38px #243c4040; font:500 .96rem/1.6 system-ui,sans-serif; }
+#landmark-card h2 { margin:0 0 .3em; font-size:1.4rem; }
+#landmark-card p { margin:0; font:inherit; letter-spacing:normal; }
+#landmark-card.has-resume { width:min(360px, calc(100% - 24px)); max-height:48dvh; overflow-y:auto; overscroll-behavior:contain; }
+#walk-resume { box-sizing:border-box; width:min(360px,calc(100vw - 32px)); max-height:85dvh; overflow:auto; padding:20px; border:1px solid #fff; border-radius:16px; background:#fff8ea; color:#284a43; box-shadow:0 12px 48px #17332e44; }
+#walk-resume::backdrop { background:#1d38333d; }
+#walk-resume h2 { margin:0; font-size:1.4rem; }
+#walk-resume button { margin-top:1rem; border:0; border-radius:24px; padding:.65em 1.1em; background:#526447; color:white; cursor:pointer; }
+.resume-portrait { display:none; }
+.has-resume .landmark-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#landmark-card.has-resume h2 { margin:0; }
+.has-resume .resume-portrait { display:block; width:clamp(60px, 7vw, 76px); height:auto; flex:none; border-radius:10px; }
+.island-resume { margin:0; font-size:1rem; line-height:1.55; }
+.island-resume dt { margin-top:.7em; padding-top:.5em; border-top:1px solid #284a4328; color:#44665b; font-size:.9rem; }
+.island-resume dd { margin:.12em 0 0; }
+:root { --ui-ease-out: cubic-bezier(.23, 1, .32, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  main button { transition: scale 130ms var(--ui-ease-out), background-color 140ms ease, color 140ms ease; }
+  main button:active { scale: .97; }
+  #landmark-card:not([hidden]) { animation: landmark-enter 210ms var(--ui-ease-out) both; }
+  @keyframes landmark-enter {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+#landmarks button:focus-visible, #tour-exit:focus-visible { outline: 2px solid #284a43; outline-offset: 3px; }
+@media (max-width: 640px) {
+  #park-panel, #tour-exit, #shark-exit { bottom: max(70px, calc(env(safe-area-inset-bottom) + 60px)); }
+  #landmark-card { right: 12px; bottom: max(122px, calc(env(safe-area-inset-bottom) + 111px)); }
+
+}
+#dock-host { position:absolute; z-index:4; transform:translate(-50%,-50%); width:58px; height:58px; padding:0; border:0; border-radius:50%; background:transparent; color:#224b4c; cursor:zoom-in; }
+#dock-host .dock-guide { position:absolute; left:50%; bottom:calc(50% + min(1.35vw, 2.35vh) + 4px); width:clamp(30px, 2.8vw, 40px); height:auto; transform:translateX(-50%); overflow:visible; filter:drop-shadow(0 2px 2px #153e4960); cursor:pointer; }
+#dock-host.model-unavailable { background:#e8f4f2 url('./host/night-portrait.png') center / cover; }
+@media (prefers-reduced-motion:no-preference) {
+  .dock-guide g { animation:dock-guide-bob 1.65s ease-in-out infinite; }
+  @keyframes dock-guide-bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+}
+#dock-host span { opacity:0; transition:opacity .18s ease; position:absolute; left:50%; top:100%; transform:translate(-50%,-4px); white-space:nowrap; padding:5px 11px; border-radius:20px; color:inherit; background:#fffaf0ef; box-shadow:0 2px 12px #12394d40; font:650 .82rem/1.3 system-ui,sans-serif; }
+#dock-host:hover span, #dock-host:focus-visible span { opacity:1; }
+#host-walk-pad:not([hidden]) { position:absolute; z-index:4; left:max(22px,env(safe-area-inset-left)); bottom:max(53px,calc(env(safe-area-inset-bottom) + 45px)); display:grid; grid-template-columns:repeat(3,48px); gap:5px; }
+#host-walk-pad button { height:46px; padding:2px; display:grid; align-content:center; justify-items:center; gap:1px; border:1px solid #ffffff76; border-radius:12px; backdrop-filter:blur(2px); background:rgba(27,47,48,.32); color:white; text-shadow:0 1px 3px #17393788; box-shadow:0 1px 2px #1931333b; font-size:19px; line-height:1; touch-action:none; user-select:none; cursor:pointer; }
+#host-walk-pad small { font:11px/1 system-ui; }
+#host-walk-pad [data-step="w"] { grid-column:2; }
+#host-walk-pad [data-step="a"] { grid-column:1; }
+#host-walk-pad [data-step="Space"] { height:30px; grid-column:1 / -1; display:block; letter-spacing:.05em; font-size:13px; }
+#host-walk-pad button.active { transform:translateY(1px); border-color:#ebf8eee6; background:rgba(193,216,204,.69); color:#213b33; text-shadow:0 1px 2px #fff5; }
+#park-status:empty { display:none; }
+#park-panel:has(#park-status:empty) { padding:0; background:transparent; border:0; box-shadow:none; }
+main:has(#credits[open]) #host-walk-pad { visibility:hidden; }
+@media (max-width:640px) {
+  #host-walk-pad:not([hidden]) { left:10px; grid-template-columns:repeat(3,44px); gap:3px; }
+  #host-walk-pad button { height:44px; }
+  #park-panel:has(#park-status:empty) { left:auto; right:10px; bottom:16px; transform:none; max-width:calc(100% - 155px); }
+}
+@media (max-width:740px) {
+  main:has(#host-dialog:not([hidden])) #audio-controls, main:has(#host-dialog:not([hidden])) #credits { visibility:hidden; }
+}
+#bag-open, #bag-close, #bag-items button { min-height:42px; padding:0 13px; border:0; border-radius:99px; background:#fff9ed; color:#28514a; font:650 .875rem system-ui,sans-serif; cursor:pointer; }
+#bag-open { position:absolute; z-index:5; right:16px; top:70px; box-shadow:0 3px 16px #10253b35; }
+#bag-panel { position:absolute; z-index:6; right:16px; top:120px; width:min(320px,calc(100% - 32px)); max-height:calc(100% - 145px); overflow:auto; padding:14px; border-radius:20px; background:#fff9ed; color:#28514a; font:1rem system-ui,sans-serif; box-shadow:0 5px 25px #173a4a45; }
+#bag-panel h2 { font-size:1.13rem; margin:0 0 6px; }
+#bag-items { margin:0 0 8px; padding:0; list-style:none; }
+#bag-items li { display:flex; align-items:center; gap:8px; min-height:48px; }
+#bag-items img { width:42px; height:42px; object-fit:contain; }
+#bag-items button { margin-left:auto; background:#e0eddf; }
+#bag-close { background:#e5ebdd; }
+#lighting { display:flex; padding:2px; top:max(12px,env(safe-area-inset-top)); bottom:auto; right:max(14px,env(safe-area-inset-right)); }
+#lighting[hidden], .island-dialog[hidden] { display:none; }
+#lighting #pause-island-time { position:relative; display:grid; place-items:center; height:49px; width:49px; padding:0; background:transparent; }
+.island-clock { width:100%; height:100%; }
+#pause-island-time[aria-pressed="true"]::after { content:"Ⅱ"; position:absolute; right:-3px; bottom:0; display:grid; place-items:center; width:16px; height:16px; border-radius:50%; color:#fffaf0; background:#50665b; font:600 10px system-ui; }
+.island-dialog { position:absolute; z-index:7; left:50%; bottom:clamp(104px,17vh,143px); transform:translateX(-50%); width:min(790px,calc(100% - 40px)); display:grid; grid-template-columns:104px 1fr; align-items:center; gap:20px; padding:10px 21px 10px 10px; border:1px solid #fff4d2; border-radius:22px; background:#fff4dc; color:#49364f; box-shadow:0 7px 29px #08112a6b; font-family:system-ui,sans-serif; }
+.island-dialog img { width:104px; height:104px; border-radius:16px; background:radial-gradient(ellipse at 50% 17%,#f0d4f5,#b9b1ec 68%,#8784ce); }
+.island-dialog p { font:400 1.32rem/1.52 system-ui,sans-serif; letter-spacing:0; margin:0 0 7px; }
+.dialog-actions { display:flex; flex-wrap:wrap; gap:4px; }
+.dialog-actions button { min-height:40px; padding:0 11px; border:0; border-radius:99px; color:#53426e; background:#eae0ee; font:650 .82rem system-ui,sans-serif; cursor:pointer; }
+.dialog-actions .primary { background:#5b477a; color:#fff7e7; }
+@media (max-width:540px) {
+  .island-dialog { grid-template-columns:75px 1fr; gap:10px; bottom:165px; padding:8px; }
+  .island-dialog img { width:75px; height:75px; border-radius:12px; }
+  .island-dialog p { font-size:1.12rem; }
+}
+main.watching-fireworks #park-panel { visibility:hidden; }
+main.watching-fireworks #fireworks-note { bottom:max(18px,env(safe-area-inset-bottom)); }
+@media (pointer:coarse) {
+  main.watching-fireworks #fireworks-note { bottom:max(202px,calc(env(safe-area-inset-bottom) + 195px)); }
+}
+@media (max-width:680px) and (pointer:fine) {
+  main.watching-fireworks #fireworks-note { bottom:max(103px,calc(env(safe-area-inset-bottom) + 92px)); }
+}
+#host-dialog { bottom:max(26px,env(safe-area-inset-bottom)); }
+.island-dialog p { text-align:left; color:inherit; }
+.dialog-actions .dialog-progress { order:5; margin-inline-start:auto; width:40px; padding:0; display:grid; place-items:center; background:transparent; color:#6d5279; }
+.dialog-progress span { display:block; width:9px; height:9px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) translate(-2px,-2px); }
+.dialog-actions .dialog-progress:hover { background:#eae0ee; }
+#fireworks-tools { position:absolute; z-index:7; top:max(72px,calc(env(safe-area-inset-top) + 62px)); right:16px; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; max-width:calc(100% - 32px); }
+main:has(#bag-open:not([hidden])) #fireworks-tools { top:max(122px,calc(env(safe-area-inset-top) + 113px)); }
+#fireworks-tools button { min-height:44px; border:1px solid #fff6e9; padding:0 14px; border-radius:99px; background:#fff4dc; color:#49364f; font:650 .9rem system-ui,sans-serif; cursor:pointer; }
+#photo-preview { overflow:hidden; width:min(570px,calc(100% - 28px)); max-height:calc(100dvh - 28px); padding:16px; border:0; border-radius:18px; color:#2f2936; background:#242033; }
+#photo-save[hidden] { display:none; }
+#photo-preview::backdrop { background:#111026a0; }
+#polaroid { width:fit-content; max-width:100%; margin:0 auto; background:#fff9ed; padding:11px 11px 16px; box-shadow:0 4px 12px #100f1a85; }
+#photo-image { display:block; width:auto; height:auto; max-width:100%; max-height:min(49dvh,400px); background:#141d2c; }
+#photo-caption { padding:11px 3px 0; font:650 1rem system-ui,sans-serif; letter-spacing:.04em; }
+.photo-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; margin-top:13px; }
+.photo-actions :is(button,a) { min-height:44px; display:inline-flex; align-items:center; text-decoration:none; border:0; border-radius:99px; padding:0 15px; background:#fff9ed; color:#49364f; font:650 .9rem system-ui,sans-serif; cursor:pointer; }
+.photo-actions #photo-save { background:#e1d4ff; }
+#bag-items .bag-photo img { width:53px; height:44px; padding:3px 3px 7px; object-fit:cover; background:#fff; }
+#landmarks button,#dock-host span,#park-panel,#lighting button { font-size:1rem; }
+.dialog-actions button { font-size:.94rem; }
+#fireworks-note { cursor:pointer; }
+</style>
+<script src="./audio.js?v=2" defer></script>
+<script src="./reef.js?v=monument" defer></script>
+<script src="./claw.js?v=welcome-boarding" defer></script>
+<script src="./environment.js?v=weather" defer></script>
+<script src="./host.js?v=welcome-boarding" defer></script>
+<script src="./prize-bag.js?v=visit" defer></script>
+<script src="./park.js?v=walk-grip" defer></script>
+<script src="./island-tour.js?v=sea-ride" defer></script>
+<script src="./coaster-sign.js?v=ground-view" defer></script>
+<script src="./companions.js?v=rear-seat" defer></script>
+<script src="./island-time.js?v=one-fireworks-note" defer></script>
+<script src="./island-photo.js?v=landmark-clock" defer></script>
+<script src="./island.js?v=welcome-boarding" defer></script>
+</head>
+<body>
+<main class="static-preview" aria-label="我的小岛">
+  <div id="sea-sky" aria-hidden="true" hidden><i class="cloud"></i><i class="cloud"></i><i class="cloud"></i></div>
+  <canvas id="island" role="img" aria-label="从高处俯瞰小岛。树木和教学楼围绕着自由奶蛙像，摩天轮立在岸边，过山车轨道延伸到海上。" hidden></canvas>
+  <div id="cover">
+    <div class="intro">
+      <h1 class="cover-title" lang="en" aria-label="Welcome to My Island!">
+        <span class="title-line" aria-hidden="true"><span class="title-word title-welcome">Welcome</span> <span class="title-word title-to">to</span></span>
+        <span class="title-line" aria-hidden="true"><span class="title-word title-my">My</span> <span class="title-word title-island">Island</span><span class="title-word title-exclamation">!</span></span>
+      </h1>
+      <div class="loading">
+        <progress id="progress" aria-label="小岛加载进度" max="100" value="0"></progress>
+        <output id="percentage" aria-hidden="true">0%</output>
+      </div>
+      <button id="enter" type="button" hidden>进入小岛 <kbd>Enter</kbd></button>
+    </div>
+  </div>
+  <div id="cut" aria-hidden="true"></div>
+  <div id="sleep-signs" aria-hidden="true" hidden></div>
+  <div id="audio-controls" role="group" aria-label="声音设置">
+    <button type="button" data-audio="music" aria-label="音乐" aria-pressed="true">音乐 <span aria-hidden="true">开</span></button>
+    <button type="button" data-audio="effects" aria-label="音效" aria-pressed="true">音效 <span aria-hidden="true">开</span></button>
+  </div>
+  <div id="lighting" role="group" aria-label="小岛时间" hidden>
+    <button id="pause-island-time" type="button" aria-label="暂停小岛时间" title="暂停小岛时间" aria-pressed="false">
+      <svg class="island-clock" viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="29" fill="#faf6e9" stroke="#d4cbb5"/>
+        <g fill="none" stroke="#828b79" stroke-width="1.5" stroke-linecap="round"><path transform="rotate(0 32 32)" d="M32 7v4"/><path transform="rotate(30 32 32)" d="M32 7v2"/><path transform="rotate(60 32 32)" d="M32 7v2"/><path transform="rotate(90 32 32)" d="M32 7v4"/><path transform="rotate(120 32 32)" d="M32 7v2"/><path transform="rotate(150 32 32)" d="M32 7v2"/><path transform="rotate(180 32 32)" d="M32 7v4"/><path transform="rotate(210 32 32)" d="M32 7v2"/><path transform="rotate(240 32 32)" d="M32 7v2"/><path transform="rotate(270 32 32)" d="M32 7v4"/><path transform="rotate(300 32 32)" d="M32 7v2"/><path transform="rotate(330 32 32)" d="M32 7v2"/></g>
+        <g stroke-linecap="round"><path id="minute-hand" d="M32 32V13" stroke="#3f5a53" stroke-width="3"/>
+        <path id="second-hand" d="M32 36V10" stroke="#b78169" stroke-width="1.35"/></g>
+        <circle cx="32" cy="32" r="2.5" fill="#52665a"/>
+      </svg>
+    </button>
+  </div>
+  <aside class="island-dialog" id="fireworks-note" aria-label="烟花提示" hidden>
+    <img src="./host/night-portrait.png" alt="" width="108" height="108">
+    <div>
+      <p role="status">快抬头看！今晚的烟花要开始啦。</p>
+      <div class="dialog-actions">
+        <button type="button" class="primary" id="fireworks-look" hidden>一起看烟花</button>
+        <button type="button" id="fireworks-next" class="dialog-progress" aria-label="继续对话"><span aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </aside>
+  <div id="fireworks-tools">
+    <button type="button" id="fireworks-return" hidden>返回游览</button>
+    <button type="button" id="fireworks-photo" hidden>拍照留念</button>
+  </div>
+  <dialog id="photo-preview" aria-labelledby="photo-caption">
+    <figure id="polaroid">
+      <img id="photo-image" alt="岛上夜空的烟花照片">
+      <figcaption id="photo-caption"></figcaption>
+    </figure>
+    <div class="photo-actions">
+      <button type="button" id="photo-save">放进背包</button>
+      <a id="photo-download" download>保存相片</a>
+      <button type="button" id="photo-close">关闭</button>
+    </div>
+  </dialog>
+  <section id="park-panel" aria-label="小岛游乐区" hidden>
+    <p id="park-status" role="status"></p>
+    <p id="wheel-look-hint" hidden>方向键环顾 · 鼠标或触控板按住拖动</p>
+    <button id="park-action" type="button" hidden></button>
+    <button id="park-back" type="button" hidden>返回俯瞰</button>
+  </section>
+  <button type="button" id="dock-host" aria-label="点击码头上的岛主，与她打招呼" hidden>
+    <svg class="dock-guide" viewBox="0 0 40 50" aria-hidden="true" focusable="false">
+      <g stroke-linejoin="round">
+        <path d="M14 5 H26 V25 H35 L20 44 L5 25 H14 Z" fill="#ffcf65" stroke="#fff8e8" stroke-width="7"/>
+        <path d="M14 5 H26 V25 H35 L20 44 L5 25 H14 Z" fill="#ffcf65" stroke="#674835" stroke-width="2.5"/>
+      </g>
+    </svg>
+    <span aria-hidden="true">和岛主打个招呼</span></button>
+  <section class="island-dialog" id="host-dialog" aria-label="码头对话" hidden>
+    <img src="./host/night-portrait.png" alt="" width="104" height="104">
+    <div>
+      <p id="host-line" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" class="primary" id="host-start" class="dialog-progress" aria-label="继续对话"><span aria-hidden="true"></span></button>
+      </div>
+    </div>
+  </section>
+  <div id="host-walk-pad" role="group" aria-label="步行方向" hidden>
+    <button type="button" data-step="w" aria-label="向前走"><small aria-hidden="true">↑</small>W</button>
+    <button type="button" data-step="a" aria-label="向左横移"><small aria-hidden="true">←</small>A</button>
+    <button type="button" data-step="s" aria-label="向后走"><small aria-hidden="true">↓</small>S</button>
+    <button type="button" data-step="d" aria-label="向右横移"><small aria-hidden="true">→</small>D</button>
+    <button type="button" data-step="Space" aria-label="跳跃">SPACE · 跳跃</button>
+  </div>
+  <button id="bag-open" type="button" aria-expanded="false" hidden>背包</button>
+  <section id="bag-panel" aria-labelledby="bag-title" hidden>
+    <h2 id="bag-title">背包</h2>
+    <ul id="bag-items"></ul>
+    <button id="bag-close" type="button">关闭</button>
+  </section>
+  <nav id="landmarks" aria-label="岛上建筑" hidden>
+    <button type="button" aria-label="查看图书馆"></button>
+    <button type="button" aria-label="查看岭南教学楼"></button>
+    <button type="button" aria-label="查看自由奶蛙像"></button>
+    <button type="button" aria-label="查看Kitty 摩天轮"></button>
+    <button type="button" aria-label="查看奶蛙过山车"></button>
+    <button type="button" aria-label="查看Kitty 娃娃机"></button>
+  </nav>
+  <section id="landmark-card" aria-labelledby="landmark-title" hidden>
+    <div class="landmark-heading">
+      <h2 id="landmark-title"></h2>
+      <img class="resume-portrait" src="./assets/resume-portrait.jpg" alt="岛主的简历头像" width="240" height="240" loading="lazy">
+    </div>
+    <div id="landmark-text"></div>
+    <template id="library-resume">
+      <dl class="island-resume">
+        <dt>专业</dt><dd>市场营销</dd>
+        <dt>实习经历</dt><dd>北鼎科技 · 新媒体运营实习</dd>
+        <dt>校园经历</dt><dd>在校学生会组织、策划了多场大型校园活动。</dd>
+      </dl>
+    </template>
+    <template id="lingnan-resume">
+      <dl class="island-resume">
+        <dt>就读专业</dt><dd>艺术科技与商业（ATB）</dd>
+        <dt>其他活动经历</dt><dd>待补充</dd>
+      </dl>
+    </template>
+  </section>
+  <dialog id="walk-resume" class="has-resume" aria-labelledby="walk-resume-title">
+    <div class="landmark-heading">
+      <h2 id="walk-resume-title"></h2>
+      <img class="resume-portrait" src="./assets/resume-portrait.jpg" alt="岛主的简历头像" width="240" height="240" loading="lazy">
+    </div>
+    <div class="walk-resume-details"></div>
+    <form method="dialog"><button autofocus>继续步行</button></form>
+  </dialog>
+  <button type="button" id="shark-hotspot" aria-label="放大看泳圈鲨鱼" hidden><span aria-hidden="true">放大看鲨鱼</span></button>
+  <button type="button" id="shark-exit" hidden>返回小岛</button>
+  <button type="button" id="tour-exit" hidden>返回小岛</button>
+  <details id="credits">
+    <summary>模型署名</summary>
+    <p><a href="https://sketchfab.com/3d-models/amazon-river-dolphin-eb60f5a0288241e0acc8f83bed37d1e8">Amazon River Dolphin</a> · ShinGoji729，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。已调整朝向和大小以适配小岛。</p>
+    <p><a href="https://sketchfab.com/3d-models/shark-boi-dc70dab09c104e8ba2adaf089c6c1db2">Shark boi</a> 由 <a href="https://sketchfab.com/epilogueronin">epilogueronin</a> 创作，采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。本网页保留了泳圈，移除了沙地底座，并调整了尺寸和材质渲染。</p>
+    <p>岛上树木由 <a href="https://github.com/Casmo/tree.js">tree.js</a> 生成，采用 <a href="./trees/LICENSE.txt">MIT 许可证</a>。</p>
+    <p>路灯模型 <a href="https://sketchfab.com/3d-models/steampunk-street-light-b249459b795d48da9af9b0d5ec9ae855">Steampunk street light</a> · assetfactory。</p>
+    <p>过山车前排双手改编自 <a href="https://github.com/StarKnightt/rollercoaster">Crimson Comet</a>，钢架设计也参考了该项目。<a href="./licenses/crimson-comet.txt">MIT 许可证</a>。</p>
+    <p>烟花粒子参考 <a href="https://github.com/xuehuayan999/Firework_Simulator-">Firework Simulator</a>，采用 <a href="./licenses/firework-simulator.txt">Apache 2.0 许可证</a>。</p>
+    <p>海水光学、太阳高光及草冠透光参考 <a href="https://github.com/HuberyLL/ponlai">Ponlai</a> 渲染模块，采用 <a href="./licenses/ponlai-render.txt">MIT 许可证</a>。</p>
+  </details>
+</main>
+<iframe id="claw-page" title="Kitty 娃娃机游戏" hidden></iframe>
+</body>
+</html>

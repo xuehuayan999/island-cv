@@ -1,0 +1,17 @@
+@font-face {
+  font-family: "Island Hand";
+  src: url("./Island-Hand.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+body,
+body :is(button, kbd, p, h1, h2, figcaption, aside, output, summary, li, span, a, dl, dd, dt, label, input) {
+  font-family: "Island Hand", serif !important;
+  font-weight: 400 !important;
+}
+
+#cover .cover-title,
+#cover .cover-title span {
+  font-family: "Luckiest Guy", "Arial Black", system-ui, sans-serif !important;
+}
